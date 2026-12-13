@@ -136,25 +136,36 @@ type FacetGroupProps = {
 };
 
 function FacetGroup({ title, param, values, params, panel }: FacetGroupProps) {
-  const selected = params.selected(param);
-  // Hide options that would give zero results, unless the user already ticked them.
-  const visible = values.filter((v) => v.count > 0 || selected.includes(v.value));
-  if (visible.length === 0) return null; // e.g. a search with no results: no empty panel
+  if (visibleOptions(param, values, params).length === 0) return null; // e.g. a search with no results: no empty panel
 
   return (
-    <FilterPanel title={title} activeCount={selected.length} className={panel}>
-      <ul className="flex flex-col gap-3">
-        {visible.map((v) => (
-          <li key={v.value}>
-            <label className="flex cursor-pointer items-center gap-3 font-semibold">
-              <Checkbox checked={selected.includes(v.value)} onChange={() => params.toggle(param, v.value)} />
-              <span className="flex-1">{v.label}</span>
-              <span className="text-sm font-bold">{v.count}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
+    <FilterPanel title={title} activeCount={params.selected(param).length} className={panel}>
+      <FacetOptions param={param} values={values} params={params} />
     </FilterPanel>
+  );
+}
+
+/** The options worth listing: those that would give results, plus any the user already ticked. */
+function visibleOptions(param: ListParam, values: FacetValue[], params: StoreParams): FacetValue[] {
+  const selected = params.selected(param);
+  return values.filter((v) => v.count > 0 || selected.includes(v.value));
+}
+
+/** One filter group's options as checkboxes with result counts. Used by the sidebar, drawer and filter pills. */
+export function FacetOptions({ param, values, params }: { param: ListParam; values: FacetValue[]; params: StoreParams }) {
+  const selected = params.selected(param);
+  return (
+    <ul className="flex flex-col gap-3">
+      {visibleOptions(param, values, params).map((v) => (
+        <li key={v.value}>
+          <label className="flex cursor-pointer items-center gap-3 font-semibold">
+            <Checkbox checked={selected.includes(v.value)} onChange={() => params.toggle(param, v.value)} />
+            <span className="flex-1">{v.label}</span>
+            <span className="text-sm font-bold">{v.count}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -187,8 +198,23 @@ type PriceFilterProps = {
   panel: string;
 };
 
-/** Users type euros; the URL and API use cents. Applied on Enter or the button. */
 function PriceFilter({ minCents, maxCents, onApply, panel }: PriceFilterProps) {
+  return (
+    <FilterPanel
+      title="Price (EUR)"
+      activeCount={Number(minCents !== null) + Number(maxCents !== null)}
+      className={panel}
+    >
+      <PriceForm minCents={minCents} maxCents={maxCents} onApply={onApply} />
+    </FilterPanel>
+  );
+}
+
+/**
+ * Min and max price. Users type euros; the URL and API use cents. Applied on Enter or the button.
+ * Give it a key that changes with the price range, so the inputs reset when the URL's range changes.
+ */
+export function PriceForm({ minCents, maxCents, onApply }: Omit<PriceFilterProps, "panel">) {
   const [min, setMin] = useState(minCents === null ? "" : centsToEuros(minCents));
   const [max, setMax] = useState(maxCents === null ? "" : centsToEuros(maxCents));
 
@@ -201,38 +227,32 @@ function PriceFilter({ minCents, maxCents, onApply, panel }: PriceFilterProps) {
     "h-9 w-full rounded-field border border-border bg-field px-2 text-sm focus:border-text focus:outline-none";
 
   return (
-    <FilterPanel
-      title="Price (EUR)"
-      activeCount={Number(minCents !== null) + Number(maxCents !== null)}
-      className={panel}
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            placeholder="Min"
-            aria-label="Minimum price in euros"
-            value={min}
-            onChange={(e) => setMin(e.target.value)}
-          />
-          <span className="text-text-subtle">–</span>
-          <input
-            className={inputClass}
-            inputMode="decimal"
-            placeholder="Max"
-            aria-label="Maximum price in euros"
-            value={max}
-            onChange={(e) => setMax(e.target.value)}
-          />
-        </div>
-        <button
-          type="submit"
-          className="h-9 rounded-button border border-border-strong text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
-        >
-          Apply
-        </button>
-      </form>
-    </FilterPanel>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <input
+          className={inputClass}
+          inputMode="decimal"
+          placeholder="Min"
+          aria-label="Minimum price in euros"
+          value={min}
+          onChange={(e) => setMin(e.target.value)}
+        />
+        <span className="text-text-subtle">–</span>
+        <input
+          className={inputClass}
+          inputMode="decimal"
+          placeholder="Max"
+          aria-label="Maximum price in euros"
+          value={max}
+          onChange={(e) => setMax(e.target.value)}
+        />
+      </div>
+      <button
+        type="submit"
+        className="h-9 rounded-button border border-border-strong text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
+      >
+        Apply
+      </button>
+    </form>
   );
 }
