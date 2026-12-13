@@ -1,36 +1,48 @@
-import { Link, NavLink, useLocation } from "react-router";
+import { useState } from "react";
+import { Link } from "react-router";
+import { Menu } from "lucide-react";
 
 import { BRAND_NAME } from "../../config";
 import { SearchBox } from "../../features/search/SearchBox";
 import { UserMenu } from "../../features/auth/UserMenu";
 import { CartPopover } from "../../features/cart/CartPopover";
+import { MobileNav } from "./MobileNav";
+import { categoryLinks, useIsCurrentLink } from "./navLinks";
 
-// Shortcuts into the store. They only use filters the store supports.
-const categoryLinks = [
-  { label: "All products", to: "/store" },
-  { label: "Games", to: "/store?type=game" },
-  { label: "Gift cards", to: "/store?type=gift_card" },
-  { label: "DLC", to: "/store?type=dlc" },
-  { label: "Subscriptions", to: "/store?type=subscription" },
-];
-
+/**
+ * The store header. Wide screens (lg+): logo, search box, cart and account, with the category bar below.
+ * Phones and tablets get Eneba's minimal header: a menu button (the categories open in a side drawer),
+ * the logo, and icons on the right.
+ */
 export function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
-    <header className="relative z-40 bg-header">
-      <div className="mx-auto flex h-header max-w-page items-center gap-6 px-4">
-        <Link to="/" className="text-3xl font-extrabold tracking-tight lowercase">
+    <header className="relative z-40 border-b border-divider bg-header lg:border-0">
+      <div className="mx-auto flex h-header max-w-page items-center gap-3 px-4 lg:gap-6">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+          className="-ml-1 p-1 hover:text-accent lg:hidden"
+        >
+          <Menu className="size-7" aria-hidden="true" />
+        </button>
+
+        <Link to="/" className="text-2xl font-extrabold tracking-tight lowercase lg:text-3xl">
           {BRAND_NAME}
         </Link>
 
         <SearchBox />
 
-        <div className="ml-auto flex items-center gap-5">
+        <div className="ml-auto flex items-center gap-4 lg:gap-5">
           <CartPopover />
           <UserMenu />
         </div>
       </div>
 
-      <nav className="bg-nav">
+      <nav className="hidden bg-nav lg:block">
         {/* px-1 + each link's px-3 lines the first label up with the logo above (16px from the edge). */}
         <ul className="mx-auto flex h-12 max-w-page items-stretch gap-3 overflow-x-auto px-1 text-base font-normal">
           {categoryLinks.map((link) => (
@@ -40,23 +52,23 @@ export function Header() {
           ))}
         </ul>
       </nav>
+
+      <MobileNav open={menuOpen} onClose={() => setMenuOpen(false)} />
     </header>
   );
 }
 
-/** A nav link that is "active" when the current URL matches its path AND its query string. */
+/** A category bar entry: a box that turns dark on hover; the current page's label is yellow. */
 function CategoryLink({ to, children }: { to: string; children: string }) {
-  const location = useLocation();
-  const isActive = location.pathname + location.search === to;
+  const isCurrent = useIsCurrentLink()(to);
 
   return (
-    <NavLink
+    <Link
       to={to}
-      // The whole entry is a box that turns dark on hover; the current page's label is yellow.
-      className={`flex items-center px-3 hover:bg-card ${isActive ? "text-accent" : "text-text"}`}
-      aria-current={isActive ? "page" : undefined}
+      className={`flex items-center px-3 hover:bg-card ${isCurrent ? "text-accent" : "text-text"}`}
+      aria-current={isCurrent ? "page" : undefined}
     >
       {children}
-    </NavLink>
+    </Link>
   );
 }

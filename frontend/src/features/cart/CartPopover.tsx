@@ -14,8 +14,9 @@ import { orderedLines, stockProblem, summarize, useCartQuote } from "./quote";
 import { useCheckout } from "./useCheckout";
 
 /**
- * The header cart icon with a badge counting the keys. A click opens the cart in a panel under the icon
- * (like Eneba's), where quantities can be changed, without leaving the page.
+ * The header cart icon with a badge counting the keys. On wide screens a click opens the cart in a panel
+ * under the icon (like Eneba's), where quantities can be changed, without leaving the page. On phones and
+ * tablets the icon simply links to the cart page.
  */
 export function CartPopover() {
   const { open, setOpen, containerRef, buttonRef } = usePopover();
@@ -27,6 +28,10 @@ export function CartPopover() {
     // z-50 while open: the icon and the panel stay above the overlay that darkens the rest of the page.
     <div ref={containerRef} className={`relative shrink-0 ${open ? "z-50" : ""}`}>
       {open && <PageOverlay onClose={() => setOpen(false)} />}
+
+      <Link to="/cart" aria-label={label} className="relative block p-1 hover:text-accent lg:hidden">
+        <CartIconWithCount count={count} />
+      </Link>
       <button
         ref={buttonRef}
         type="button"
@@ -34,21 +39,29 @@ export function CartPopover() {
         aria-label={label}
         aria-expanded={open}
         aria-controls={panelId}
-        className={`relative block p-1 hover:text-accent ${open ? "text-accent" : ""}`}
+        className={`relative hidden p-1 hover:text-accent lg:block ${open ? "text-accent" : ""}`}
       >
-        <CartIcon className="size-7" />
-        {count > 0 && (
-          <span
-            className="absolute -top-0.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-badge px-1 text-xs font-bold text-text"
-            aria-hidden="true"
-          >
-            {count > 99 ? "99+" : count}
-          </span>
-        )}
+        <CartIconWithCount count={count} />
       </button>
 
       {open && <CartPanel id={panelId} onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+function CartIconWithCount({ count }: { count: number }) {
+  return (
+    <>
+      <CartIcon className="size-7" />
+      {count > 0 && (
+        <span
+          className="absolute -top-0.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-badge px-1 text-xs font-bold text-text"
+          aria-hidden="true"
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </>
   );
 }
 

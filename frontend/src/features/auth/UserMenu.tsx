@@ -19,18 +19,18 @@ export function UserMenu() {
 
   if (!user) {
     const here = location.pathname + location.search;
-    // "👤 Sign in | Register", like Eneba. On phones only the icon (sign in) shows, so the search box keeps
-    // its room; screen readers always get the text, and the sign-in page links to registration.
+    // "👤 Sign in | Register", like Eneba. On phones and tablets only the icon (sign in) shows, as in Eneba's
+    // minimal header; screen readers always get the text, and the sign-in page links to registration.
     return (
       <div className="flex shrink-0 items-center gap-2 text-sm font-semibold">
         <Link to={authPath("/login", here)} className="flex items-center gap-2 hover:text-accent">
           <PersonIcon />
-          <span className="sr-only sm:not-sr-only">Sign in</span>
+          <span className="sr-only lg:not-sr-only">Sign in</span>
         </Link>
-        <span className="hidden text-text-subtle sm:inline" aria-hidden="true">
+        <span className="hidden text-text-subtle lg:inline" aria-hidden="true">
           |
         </span>
-        <Link to={authPath("/register", here)} className="hidden hover:text-accent sm:inline">
+        <Link to={authPath("/register", here)} className="hidden hover:text-accent lg:inline">
           Register
         </Link>
       </div>

@@ -70,6 +70,14 @@
   /* Layout */
   --container-page: 1240px;         /* max content width */
   --spacing-header: 64px;           /* height of the top header row */
+
+  /* Motion: side drawers (phone menu, store filters) slide in from the left. */
+  --animate-drawer-in: drawer-in 0.2s ease-out;
+  @keyframes drawer-in {
+    from {
+      translate: -100% 0;
+    }
+  }
 }
 
 /* Hides the scrollbar of a sideways-scrolling row (homepage carousels); it still scrolls by swipe,
@@ -84,6 +92,11 @@
 @layer base {
   html {
     color-scheme: dark;
+  }
+
+  /* While a modal dialog (drawer, "added to cart") is open, the page behind it doesn't scroll. */
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 
   body {
