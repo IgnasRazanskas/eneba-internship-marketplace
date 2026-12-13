@@ -12,16 +12,8 @@ const LOW_STOCK = 5;
  * so the first one is pulled out as the best price and the rest show how much more they cost.
  */
 export function OfferList({ offers }: { offers: Offer[] }) {
-  if (offers.length === 0) {
-    return (
-      <section id="offers" className="scroll-mt-4">
-        <h2 className="mb-4 text-xl font-extrabold">Offers</h2>
-        <p className="bg-offer p-6 text-text-muted">
-          No seller has this product in stock right now. Check back later or browse similar products below.
-        </p>
-      </section>
-    );
-  }
+  // A sold-out product has no offers section at all (the page doesn't render this then).
+  if (offers.length === 0) return null;
 
   const [best, ...others] = offers;
 

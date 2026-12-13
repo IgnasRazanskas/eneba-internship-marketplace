@@ -13,7 +13,10 @@ import { OfferList } from "./OfferList";
 import { PriceBox } from "./PriceBox";
 import { ProductHighlights } from "./ProductHighlights";
 import { ProductTabs, type ProductTab } from "./ProductTabs";
-import { RelatedProducts } from "./RelatedProducts";
+import { RelatedList, RelatedProducts } from "./RelatedProducts";
+
+/** How many similar products a sold-out product lists beside its box; the bottom section shows the next ones. */
+const RELATED_BESIDE_SOLD_OUT = 3;
 
 /** /product/:slug — product details, the offers from every seller to compare, and similar products. */
 export function ProductPage() {
@@ -49,6 +52,7 @@ export function ProductPage() {
 function ProductView({ product }: { product: ProductDetail }) {
   const [activeTab, setActiveTab] = useState<ProductTab>("description");
   const tabsRef = useRef<HTMLDivElement>(null);
+  const soldOut = product.offers.length === 0;
 
   function showActivationGuide() {
     setActiveTab("activation");
@@ -80,10 +84,13 @@ function ProductView({ product }: { product: ProductDetail }) {
 
         <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Price">
           <PriceBox product={product} />
+          {/* Sold out: the first similar products go right under the box, where the buy buttons would be. */}
+          {soldOut && <RelatedList slug={product.slug} count={RELATED_BESIDE_SOLD_OUT} />}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-12">
-          <OfferList offers={product.offers} />
+          {/* Sold out: no offers to compare, so no offers section. */}
+          {!soldOut && <OfferList offers={product.offers} />}
 
           <div ref={tabsRef} className="scroll-mt-4">
             <ProductTabs product={product} activeTab={activeTab} onChange={setActiveTab} />
@@ -91,7 +98,11 @@ function ProductView({ product }: { product: ProductDetail }) {
 
           <OtherInformation product={product} />
 
-          <RelatedProducts slug={product.slug} />
+          {soldOut ? (
+            <RelatedProducts slug={product.slug} skip={RELATED_BESIDE_SOLD_OUT} limit={4} />
+          ) : (
+            <RelatedProducts slug={product.slug} />
+          )}
         </div>
       </div>
     </div>

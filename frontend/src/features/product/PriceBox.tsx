@@ -7,11 +7,13 @@ export function PriceBox({ product }: { product: ProductDetail }) {
   const best = product.offers[0];
 
   if (!best) {
+    // Sold out, like Eneba's: no price, no buy buttons; similar products are listed under this box.
     return (
-      <div className="bg-panel p-5">
-        <p className="text-xs font-bold text-accent uppercase">Offers</p>
-        <p className="mt-2 text-2xl font-extrabold">Out of stock</p>
-        <p className="mt-1 text-sm text-text-muted">No seller has keys for this product right now.</p>
+      <div className="bg-panel px-5 py-6 text-center">
+        <p className="text-xl font-extrabold">Sorry, sold out :(</p>
+        <p className="mt-2 text-sm text-text-muted">
+          No seller has keys for this product right now. Check back later.
+        </p>
       </div>
     );
   }
