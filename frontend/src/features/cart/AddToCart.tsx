@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Plus } from "lucide-react";
 
 import type { Offer } from "../../api/catalog";
 import { addToCart, useCartCount } from "./cart";
@@ -9,11 +10,13 @@ type AddToCartButtonProps = {
   offer: Pick<Offer, "id" | "stock">;
   /** "primary" = yellow button, "outline" = bordered (for the less prominent offers). */
   variant?: "primary" | "outline";
+  /** Just a "+ cart" icon (phone product rows); the label is still there for screen readers. */
+  iconOnly?: boolean;
   className?: string;
 };
 
 /** Adds one key of an offer to the cart, then shows the "Added to cart" dialog. */
-export function AddToCartButton({ offer, variant = "outline", className = "" }: AddToCartButtonProps) {
+export function AddToCartButton({ offer, variant = "outline", iconOnly = false, className = "" }: AddToCartButtonProps) {
   const [result, setResult] = useState<"added" | "at-limit" | null>(null);
 
   const style =
@@ -26,10 +29,12 @@ export function AddToCartButton({ offer, variant = "outline", className = "" }: 
       <button
         type="button"
         onClick={() => setResult(addToCart(offer.id, offer.stock) ? "added" : "at-limit")}
-        className={`flex items-center justify-center gap-2 rounded-button px-4 py-2 text-sm font-bold ${style} ${className}`}
+        aria-label={iconOnly ? "Add to cart" : undefined}
+        className={`flex items-center justify-center rounded-button text-sm font-bold ${iconOnly ? "gap-0.5 px-2.5 py-1.5" : "gap-2 px-4 py-2"} ${style} ${className}`}
       >
+        {iconOnly && <Plus className="size-4" strokeWidth={3} aria-hidden="true" />}
         <CartIcon className="size-5" />
-        Add to cart
+        {!iconOnly && "Add to cart"}
       </button>
       {result && <AddedToCartDialog atLimit={result === "at-limit"} onClose={() => setResult(null)} />}
     </>

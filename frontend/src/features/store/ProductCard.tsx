@@ -40,12 +40,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         <span className="text-xs font-bold text-region uppercase">{product.region.label}</span>
 
         {soldOut ? (
-          <p className="mt-3 flex items-center gap-2 font-semibold">
-            <span className="flex size-7 items-center justify-center rounded-md border-2 border-text">
-              <Frown className="size-5" aria-hidden="true" />
-            </span>
-            Sold out
-          </p>
+          <SoldOutLabel className="mt-3" />
         ) : (
           <>
             <PriceBlock price={price} oldPrice={product.minOldPriceCents} />
@@ -97,5 +92,73 @@ export function ProductCardSkeleton() {
         <div className="mt-2 h-6 w-1/2 bg-card-hover" />
       </div>
     </div>
+  );
+}
+
+/**
+ * The phone version of a product card (store list below the sm breakpoint), like Eneba's: a full-width
+ * row with the cover on the left, name, region and price on the right, and a "+ cart" button. Phones
+ * have no hover, so nothing is hidden; a sold-out product is tinted the same way as the card.
+ */
+export function ProductRowCard({ product }: { product: ProductSummary }) {
+  const href = `/product/${product.slug}`;
+  const offer = product.bestOffer;
+  const price = product.minPriceCents;
+  const soldOut = offer === null || price === null; // TypeScript narrows both through this const
+
+  return (
+    <article className="relative flex w-full gap-3 border border-transparent bg-card p-3 transition-colors hover:border-border-strong">
+      <Link to={href} className="relative w-24 shrink-0 self-start" tabIndex={-1} aria-hidden="true">
+        <ProductCover product={product} showName={false} />
+        <span className="absolute inset-x-0 bottom-0 bg-card/80 py-0.5 text-center text-xs font-semibold">
+          {product.platform.label}
+        </span>
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <Link to={href} className="line-clamp-2 text-sm font-bold hover:underline">
+          {product.name}
+        </Link>
+        <span className="text-xs font-bold text-region uppercase">{product.region.label}</span>
+
+        <div className="mt-auto flex items-end justify-between gap-2">
+          {soldOut ? (
+            <SoldOutLabel />
+          ) : (
+            <>
+              <PriceBlock price={price} oldPrice={product.minOldPriceCents} />
+              <AddToCartButton offer={offer} iconOnly />
+            </>
+          )}
+        </div>
+      </div>
+
+      {soldOut && <span className="pointer-events-none absolute inset-0 bg-page/45" aria-hidden="true" />}
+    </article>
+  );
+}
+
+export function ProductRowCardSkeleton() {
+  return (
+    <div className="flex animate-pulse gap-3 bg-card p-3" aria-hidden="true">
+      <div className="aspect-[3/4] w-24 shrink-0 bg-card-hover" />
+      <div className="flex flex-1 flex-col gap-2">
+        <div className="h-4 w-4/5 bg-card-hover" />
+        <div className="h-3 w-1/3 bg-card-hover" />
+        <div className="mt-auto h-6 w-1/2 bg-card-hover" />
+      </div>
+    </div>
+  );
+}
+
+/** A sad face in a square and "Sold out", in place of a price. */
+function SoldOutLabel({ className = "" }: { className?: string }) {
+  return (
+    <p className={`flex items-center gap-2 font-semibold ${className}`}>
+      <span className="flex size-7 items-center justify-center rounded-md border-2 border-text">
+        <Frown className="size-5" aria-hidden="true" />
+      </span>
+      Sold out
+    </p>
   );
 }

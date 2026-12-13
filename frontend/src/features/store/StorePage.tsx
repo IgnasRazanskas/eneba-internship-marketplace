@@ -7,11 +7,17 @@ import { Drawer } from "../../components/Drawer";
 import { ActiveFilters } from "./ActiveFilters";
 import { activeFilterCount, FilterSidebar, SortRadios } from "./FilterSidebar";
 import { Pagination } from "./Pagination";
-import { ProductCard, ProductCardSkeleton } from "./ProductCard";
+import { ProductCard, ProductCardSkeleton, ProductRowCard, ProductRowCardSkeleton } from "./ProductCard";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import { SortMenu } from "./SortMenu";
 import { useStoreParams, type StoreParams } from "./useStoreParams";
 
+/** Phones: one column of horizontal rows; wider screens: a grid of cards. */
+const PHONE_QUERY = "(max-width: 639px)"; // below Tailwind's sm
+const productGridClass = "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4";
+
 export function StorePage() {
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const params = useStoreParams();
   const [filtersOpen, setFiltersOpen] = useState(false); // phones and tablets: the "Sort and filter" drawer
 
@@ -23,7 +29,7 @@ export function StorePage() {
   });
 
   if (query.isPending) {
-    return <StoreSkeleton />;
+    return <StoreSkeleton isPhone={isPhone} />;
   }
 
   if (query.isError) {
@@ -57,10 +63,10 @@ export function StorePage() {
           {data.items.length === 0 ? (
             <EmptyState params={params} />
           ) : (
-            <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            <ul className={productGridClass}>
               {data.items.map((product) => (
                 <li key={product.id} className="flex">
-                  <ProductCard product={product} />
+                  {isPhone ? <ProductRowCard product={product} /> : <ProductCard product={product} />}
                 </li>
               ))}
             </ul>
@@ -216,15 +222,15 @@ function EmptyState({ params }: { params: StoreParams }) {
   );
 }
 
-function StoreSkeleton() {
+function StoreSkeleton({ isPhone }: { isPhone: boolean }) {
   return (
     <div>
       <div className="mb-6 h-9 w-56 animate-pulse bg-card" />
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
         <div className="hidden h-96 animate-pulse bg-card lg:block" />
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <div className={productGridClass}>
           {Array.from({ length: 8 }, (_, i) => (
-            <ProductCardSkeleton key={i} />
+            isPhone ? <ProductRowCardSkeleton key={i} /> : <ProductCardSkeleton key={i} />
           ))}
         </div>
       </div>
