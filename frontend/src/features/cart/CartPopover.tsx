@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { X } from "lucide-react";
 
 import type { CartItem, CartLine, CartQuote } from "../../api/orders";
+import { PageOverlay } from "../../components/PageOverlay";
 import { ProductCover } from "../../components/ProductCover";
 import { formatPrice } from "../../lib/money";
 import { usePopover } from "../../lib/usePopover";
@@ -23,7 +24,9 @@ export function CartPopover() {
   const label = count === 0 ? "Cart, empty" : `Cart, ${count} ${count === 1 ? "item" : "items"}`;
 
   return (
-    <div ref={containerRef} className="relative shrink-0">
+    // z-50 while open: the icon and the panel stay above the overlay that darkens the rest of the page.
+    <div ref={containerRef} className={`relative shrink-0 ${open ? "z-50" : ""}`}>
+      {open && <PageOverlay onClose={() => setOpen(false)} />}
       <button
         ref={buttonRef}
         type="button"

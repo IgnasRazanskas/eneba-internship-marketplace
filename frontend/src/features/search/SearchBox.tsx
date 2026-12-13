@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Clock, Search, X } from "lucide-react";
 
 import { fetchSuggestions, type ProductSummary } from "../../api/catalog";
+import { PageOverlay } from "../../components/PageOverlay";
 import { formatPrice } from "../../lib/money";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { addToHistory, clearHistory, foldForMatch, removeFromHistory, useSearchHistory } from "./searchHistory";
@@ -128,7 +129,7 @@ export function SearchBox() {
     <form role="search" className={`relative w-full max-w-xl ${open ? "z-50" : ""}`} onSubmit={handleSubmit}>
       {open && (
         // Darkens the page around the open search. A click on it blurs the input, which closes the search.
-        <div className="fixed inset-0 bg-overlay" aria-hidden="true" />
+        <PageOverlay />
       )}
 
       <div className="relative">
