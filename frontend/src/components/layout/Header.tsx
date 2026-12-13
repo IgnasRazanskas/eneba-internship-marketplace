@@ -31,9 +31,10 @@ export function Header() {
       </div>
 
       <nav className="bg-nav">
-        <ul className="mx-auto flex h-9 max-w-page items-center gap-7 overflow-x-auto px-4 text-[15px] font-medium">
+        {/* px-1 + each link's px-3 lines the first label up with the logo above (16px from the edge). */}
+        <ul className="mx-auto flex h-9 max-w-page items-stretch gap-3 overflow-x-auto px-1 text-base font-normal">
           {categoryLinks.map((link) => (
-            <li key={link.to} className="shrink-0">
+            <li key={link.to} className="flex shrink-0">
               <CategoryLink to={link.to}>{link.label}</CategoryLink>
             </li>
           ))}
@@ -51,7 +52,8 @@ function CategoryLink({ to, children }: { to: string; children: string }) {
   return (
     <NavLink
       to={to}
-      className={isActive ? "text-accent" : "text-text hover:text-accent"}
+      // The whole entry is a box that turns dark on hover; the current page's label is yellow.
+      className={`flex items-center px-3 hover:bg-card ${isActive ? "text-accent" : "text-text"}`}
       aria-current={isActive ? "page" : undefined}
     >
       {children}
