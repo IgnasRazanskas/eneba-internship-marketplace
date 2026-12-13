@@ -1,0 +1,117 @@
+# Eneba-style Marketplace — project guide
+
+Internship assignment (full text: `docs/ASSIGNMENT.md`). Received 2026-12-09, **due 2026-12-16**.
+A digital-goods marketplace (game keys, gift cards, DLC, subscriptions) that looks and feels like eneba.com.
+The full agent chat log is a public deliverable: **never print, paste or commit secrets.**
+
+## Scope (build ONLY this)
+
+- **Store**: browse all products; filter by platform, region, price, type; sort; search by name.
+- **Homepage**: assembled from blocks (hero banner, best sellers, deals). Each block type gets its content
+  from its own backend module/data source. The frontend hardcodes nothing and renders what the API returns.
+- **Search**: from anywhere (header), tolerant of typos and partial names.
+- **Product page**: details + offers from several sellers to compare.
+- **Checkout flow**: homepage/search → product → cart → checkout (sign-in required) → payment (Stripe test
+  mode only) → order with digital key(s).
+- **Auth**: register / sign in with **email + password only** (email is the login, no username).
+  Checkout and order history require sign-in.
+- **Eneba look and feel** on every page.
+
+**Explicitly out of scope**: wishlist, reviews/ratings UI, Enable/Plus subscription, wallet, language &
+currency switchers, notifications / live feed, seller dashboard, social login (Google/Facebook/Steam/…).
+
+### Design reference rules
+
+- `design-ref/*.png` (gitignored) are a **style reference only**: colors, fonts, spacing, component look.
+- Don't build a feature just because it appears in a screenshot. If a screenshot shows an out-of-scope
+  feature, leave it out entirely.
+- **No dead buttons or links.** If something isn't implemented yet, don't render it.
+- Logo is simple text (`BRAND_NAME` in `frontend/src/config.ts`), never Eneba's logo image.
+
+## Stack
+
+| Part      | Choice |
+|-----------|--------|
+| Backend   | Go 1.22+ stdlib `net/http` (method+path routing), `pgx/v5`, plain SQL, no ORM |
+| Database  | PostgreSQL 16 + `pg_trgm`; SQL migrations in `backend/migrations`, applied on startup |
+| Frontend  | Vite + React + TypeScript, React Router, TanStack Query, Tailwind v4 (tokens as CSS variables) |
+| Auth      | email + password (bcrypt), JWT in an httpOnly cookie |
+| Payments  | Stripe test mode only |
+| Local dev | `docker-compose.yml` runs Postgres 16 on host port **5433**; Vite dev server proxies `/api/*` to Go on :8080 |
+| Deploy    | Vercel (frontend, rewrites `/api/*` → Render so cookies stay same-origin), Render Docker free tier (backend), Neon (Postgres) |
+
+Config only via env vars. Commit `.env.example`, never `.env`.
+
+## Repository layout
+
+```
+backend/
+  cmd/api/main.go            entry point: config → db → migrate → routes → serve
+  internal/config/           env var loading
+  internal/database/         pgx pool + migration runner
+  internal/httpx/            JSON response helpers, middleware
+  internal/<feature>/        one package per feature: model.go, handler.go, repo.go (SQL lives here)
+  migrations/                NNNN_name.sql, embedded into the binary
+frontend/
+  src/api/                   fetch client + typed endpoint functions
+  src/components/            shared UI (layout, buttons, cards)
+  src/features/<feature>/    pages + components for one feature
+  src/styles/index.css       design tokens (@theme) — the single source of colors/fonts/spacing
+docs/                        ASSIGNMENT.md, GO_NOTES.md (Go ↔ C# idioms)
+```
+
+## Data model
+
+`users`, `products` (slug, name, description, platform, region, type, genre, cover_url, release_date),
+`sellers` (name, rating), `offers` (product_id, seller_id, price_cents, old_price_cents?),
+`product_keys` (offer_id, code, status available|sold, order_item_id), `orders` (user_id, status
+pending|paid|failed, total_cents), `order_items` (order_id, offer_id, unit_price_cents, quantity),
+`homepage_blocks` (position, type, title, config jsonb, enabled), `banners`.
+View `product_listing` = product + cheapest in-stock offer price + offer count + units sold.
+
+## Key rules
+
+- **Money is integer cents** everywhere (DB, Go `int64`, JSON). Format only in the UI.
+- **Server never trusts client prices**: checkout receives offer IDs + quantities; the server computes the total.
+- **Cart lives in localStorage** (works for guests). Checkout requires sign-in and sends the cart to the server.
+- **Key delivery is atomic**: one transaction locks available keys (`FOR UPDATE SKIP LOCKED`), marks them sold,
+  attaches them to order items, marks the order paid. Two buyers can never get the same key; out of stock
+  fails cleanly.
+- **Search**: `ILIKE` for partial matches + `pg_trgm` similarity for typos, ranked exact/prefix > contains >
+  fuzzy, backed by a GIN trigram index. `GET /api/search/suggest?q=` returns the top ~6 for the header dropdown;
+  `GET /api/products` also accepts `q`.
+- **Homepage**: `GET /api/homepage` returns the ordered, enabled blocks from `homepage_blocks`. Each block type has
+  its own backend package + endpoint (`/api/blocks/hero-banner`, `/api/blocks/best-sellers`, `/api/blocks/deals`, …).
+  The frontend has a registry type → component, fetches each block independently with its own skeleton and error
+  state, and skips unknown types.
+
+## Conventions
+
+- **Readability over cleverness**: small files, one clear structure per feature (handler → repo/SQL),
+  no generics or reflection tricks, no extra layers unless needed.
+- JSON is camelCase. Errors are `{"error": "message"}` with a proper status code.
+- SQL uses `$n` placeholders only, never string-concatenated user input. Dynamic `ORDER BY` comes from a fixed map.
+- Filter/enum labels (e.g. `steam` → "Steam") live in the backend; the frontend renders what it receives.
+- Frontend: URL search params are the source of truth for store filters, sort and page.
+- Styling: use design tokens (Tailwind theme classes like `bg-card`, `text-accent`), never raw hex in components.
+- Keep `docs/GO_NOTES.md` updated whenever a new Go idiom is introduced.
+- Git: commit after each working step with a clear conventional message (`feat:`, `fix:`, `chore:`, `docs:`).
+- Work in phases; stop after each phase and summarize what was built, how to run it, and decisions made.
+
+## Phases
+
+1. **Scaffold**: repo layout, docker-compose Postgres, migrations + seed, Go API (`/api/health`,
+   `/api/products` with filters/sort/pagination, `/api/products/{slug}` with offers + sellers), Vite app with layout
+   shell and basic store page, README.
+2. **Search**: `q` on product list with ranking, `/api/search/suggest`, header search dropdown, search results page.
+3. **Product page**: full details + seller offer comparison.
+4. **Auth**: register/login/logout/me, bcrypt, JWT cookie, protected routes.
+5. **Cart + checkout + Stripe**: localStorage cart, server-side order creation, Stripe Checkout (test mode),
+   webhook/confirmation → atomic key delivery, order history.
+6. **Homepage blocks**: `/api/homepage` + per-block packages/endpoints, frontend block registry.
+7. **Styling pass**: match Eneba look across all pages, loading/empty/error states.
+8. **Deploy**: Dockerfile, Render + Neon + Vercel, chat log export.
+
+## Running locally
+
+See `README.md`. Short version: `docker compose up -d` → `cd backend && go run ./cmd/api` → `cd frontend && npm run dev`.

@@ -1,1 +1,30 @@
-design-ref/ 
+# Design reference screenshots (local only)
+design-ref/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Go
+backend/bin/
+backend/tmp/
+*.exe
+*.test
+*.out
+
+# Frontend
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
