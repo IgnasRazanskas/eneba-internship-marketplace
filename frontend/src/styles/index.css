@@ -47,7 +47,7 @@
 
   /* Brand / actions */
   --color-accent: #fad318;          /* primary yellow button */
-  --color-accent-hover: #ffe14d;
+  --color-accent-hover: #f4a817;    /* yellow buttons on hover: slightly darker, like Eneba's */
   --color-on-accent: #1f0a4d;       /* text on yellow */
 
   /* Text */

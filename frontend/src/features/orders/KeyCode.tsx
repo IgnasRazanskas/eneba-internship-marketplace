@@ -61,7 +61,7 @@ export function KeyCode({ code, label }: { code: string; label: string }) {
         <button
           type="button"
           onClick={copy}
-          className="min-w-20 rounded-button bg-accent px-3 py-1.5 text-sm font-bold text-on-accent hover:bg-accent-hover"
+          className="min-w-20 rounded-button bg-accent px-3 py-1.5 text-sm font-bold text-on-accent hover:bg-accent-hover transition-colors"
         >
           {copyState === "copied" ? "Copied!" : "Copy"}
         </button>

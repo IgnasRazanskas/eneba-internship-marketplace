@@ -29,7 +29,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => query.refetch()}
-            className="rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover"
+            className="rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Try again
           </button>

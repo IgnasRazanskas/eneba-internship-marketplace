@@ -32,7 +32,7 @@ export function CartPage() {
           <button
             type="button"
             onClick={() => quote.refetch()}
-            className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover"
+            className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Try again
           </button>
@@ -174,7 +174,7 @@ function SummaryBox({ items, quote, updating }: { items: CartItem[]; quote: Cart
           type="button"
           onClick={checkout.start}
           disabled={blocked || updating || checkout.isPending}
-          className="mt-4 w-full rounded-button bg-accent py-3 font-bold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-4 w-full rounded-button bg-accent py-3 font-bold text-on-accent hover:bg-accent-hover transition-colors disabled:cursor-not-allowed disabled:opacity-60"
         >
           {checkout.signedIn ? "Proceed to payment" : "Sign in to check out"}
         </button>
@@ -217,7 +217,7 @@ function EmptyCart() {
       <p className="mt-1 text-text-muted">Looks like you haven't picked anything yet.</p>
       <Link
         to="/store"
-        className="mt-6 inline-block rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover"
+        className="mt-6 inline-block rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover transition-colors"
       >
         Browse the store
       </Link>

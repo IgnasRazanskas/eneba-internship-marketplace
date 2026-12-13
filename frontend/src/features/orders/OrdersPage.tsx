@@ -32,7 +32,7 @@ export function OrdersPage() {
           <button
             type="button"
             onClick={() => orders.refetch()}
-            className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover"
+            className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Try again
           </button>
@@ -43,7 +43,7 @@ export function OrdersPage() {
           <p className="mt-1 text-text-muted">Keys you buy will appear here.</p>
           <Link
             to="/store"
-            className="mt-6 inline-block rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover"
+            className="mt-6 inline-block rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Browse the store
           </Link>

@@ -91,7 +91,7 @@ function CartPanel({ id, onClose }: { id: string; onClose: () => void }) {
           <Link
             to="/store"
             onClick={onClose}
-            className="mt-4 inline-block rounded-button bg-accent px-5 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover"
+            className="mt-4 inline-block rounded-button bg-accent px-5 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Browse the store
           </Link>
@@ -142,7 +142,7 @@ function CartPanelContent({ items, quote, updating, onClose }: ContentProps) {
           <Link
             to="/cart"
             onClick={onClose}
-            className="rounded-button bg-accent py-2.5 text-center font-bold text-on-accent hover:bg-accent-hover"
+            className="rounded-button bg-accent py-2.5 text-center font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             View cart
           </Link>

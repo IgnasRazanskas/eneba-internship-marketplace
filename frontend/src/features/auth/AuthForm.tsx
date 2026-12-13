@@ -149,7 +149,7 @@ function AuthForm({ mode }: { mode: Mode }) {
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-button bg-accent font-bold text-on-accent hover:bg-accent-hover disabled:cursor-wait disabled:opacity-80"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-button bg-accent font-bold text-on-accent hover:bg-accent-hover transition-colors disabled:cursor-wait disabled:opacity-80"
         >
           {mutation.isPending ? (
             <>

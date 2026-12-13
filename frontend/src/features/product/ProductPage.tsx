@@ -36,7 +36,7 @@ export function ProductPage() {
       <div className="bg-card p-8 text-center">
         <p className="font-semibold">Couldn't load this product: {query.error.message}</p>
         <button
-          className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover"
+          className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           onClick={() => query.refetch()}
         >
           Try again

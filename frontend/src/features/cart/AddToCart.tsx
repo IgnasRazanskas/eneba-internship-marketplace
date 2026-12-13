@@ -18,7 +18,7 @@ export function AddToCartButton({ offer, variant = "outline", className = "" }: 
 
   const style =
     variant === "primary"
-      ? "bg-accent text-on-accent hover:bg-accent-hover"
+      ? "bg-accent text-on-accent hover:bg-accent-hover transition-colors"
       : "border border-text text-text hover:border-accent hover:bg-outline-hover transition-colors";
 
   return (
@@ -47,7 +47,7 @@ export function BuyNowButton({ offer, className = "" }: { offer: Pick<Offer, "id
         addToCart(offer.id, offer.stock); // already at the limit? Then the cart simply shows it as it is.
         navigate("/cart");
       }}
-      className={`rounded-button bg-accent px-4 py-3 font-bold text-on-accent hover:bg-accent-hover ${className}`}
+      className={`rounded-button bg-accent px-4 py-3 font-bold text-on-accent hover:bg-accent-hover transition-colors ${className}`}
     >
       Buy now
     </button>
@@ -97,7 +97,7 @@ function AddedToCartDialog({ atLimit, onClose }: { atLimit: boolean; onClose: ()
             type="button"
             autoFocus
             onClick={() => ref.current?.close()}
-            className="rounded-button bg-accent px-4 py-2.5 font-bold text-on-accent hover:bg-accent-hover"
+            className="rounded-button bg-accent px-4 py-2.5 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Continue shopping
           </button>

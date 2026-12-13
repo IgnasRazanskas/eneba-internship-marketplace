@@ -77,7 +77,7 @@ function BannerTile({ banner, featured = false, className = "" }: TileProps) {
         </p>
       )}
       <span
-        className={`mt-5 self-start rounded-button bg-accent font-bold text-on-accent group-hover:bg-accent-hover ${
+        className={`mt-5 self-start rounded-button bg-accent font-bold text-on-accent group-hover:bg-accent-hover transition-colors ${
           featured ? "px-6 py-3" : "px-4 py-2 text-sm"
         }`}
       >

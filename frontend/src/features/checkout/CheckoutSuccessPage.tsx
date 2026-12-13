@@ -64,7 +64,7 @@ export function CheckoutSuccessPage() {
         <button
           type="button"
           onClick={() => confirm.refetch()}
-          className="mt-6 rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover"
+          className="mt-6 rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover transition-colors"
         >
           Try again
         </button>
@@ -84,7 +84,7 @@ export function CheckoutSuccessPage() {
         <p>{text}</p>
         <Link
           to={`/orders/${result.orderId}`}
-          className="mt-6 inline-block rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover"
+          className="mt-6 inline-block rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover transition-colors"
         >
           View order
         </Link>

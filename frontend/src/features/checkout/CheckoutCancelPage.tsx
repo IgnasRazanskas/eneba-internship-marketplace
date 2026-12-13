@@ -59,7 +59,7 @@ export function CheckoutCancelPage() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/cart"
-            className="rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover"
+            className="rounded-button bg-accent px-5 py-2.5 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Back to cart
           </Link>

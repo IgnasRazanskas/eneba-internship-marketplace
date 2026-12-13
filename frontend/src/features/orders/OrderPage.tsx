@@ -49,7 +49,7 @@ export function OrderPage() {
         <button
           type="button"
           onClick={() => order.refetch()}
-          className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover"
+          className="mt-4 rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover transition-colors"
         >
           Try again
         </button>
@@ -140,7 +140,7 @@ function PendingPanel({ order }: { order: Order }) {
         {order.checkoutUrl && (
           <a
             href={order.checkoutUrl}
-            className="rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover"
+            className="rounded-button bg-accent px-5 py-2 font-bold text-on-accent hover:bg-accent-hover transition-colors"
           >
             Continue to payment
           </a>
