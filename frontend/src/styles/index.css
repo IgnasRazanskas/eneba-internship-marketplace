@@ -60,6 +60,7 @@
   --color-discount: #9be15d;        /* discount percentage */
   --color-success: #2cd3a3;         /* checkout steps done, paid orders (Eneba's teal check marks) */
   --color-danger: #ff6b6b;
+  --color-badge: #d32252;           /* the count bubble on the header cart icon */
 
   /* Shape — Eneba uses almost square corners */
   --radius-card: 0px;

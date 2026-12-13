@@ -39,7 +39,7 @@ export function CartPopover() {
         <CartIcon className="size-7" />
         {count > 0 && (
           <span
-            className="absolute -top-0.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-xs font-bold text-text"
+            className="absolute -top-0.5 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-badge px-1 text-xs font-bold text-text"
             aria-hidden="true"
           >
             {count > 99 ? "99+" : count}
