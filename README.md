@@ -82,7 +82,7 @@ docker compose up -d     # the next API start re-applies migrations + seed
 | `type`     | `game,dlc`         | `game`, `gift_card`, `dlc`, `subscription` |
 | `minPrice` | `500`              | cents, compared with the cheapest in-stock offer |
 | `maxPrice` | `3000`             | cents |
-| `sort`     | `price_asc`        | `popular` (default), `price_asc`, `price_desc`, `newest`, `name`; with `q` also `relevance` (then the default) |
+| `sort`     | `price_asc`        | `popular` (default), `price_asc`, `price_desc`, `newest`, `discount`, `name`; with `q` also `relevance` (then the default) |
 | `page`     | `2`                | 1-based |
 | `pageSize` | `24`               | 1–60, default 24 |
 
@@ -95,6 +95,34 @@ exact name → name starts with the query → a word starts with it → contains
 closeness and popularity. The same code serves the store's `q` filter and the suggest endpoint
 (`backend/internal/catalog/search.go`). The search results page is the store page with `?q=`, so filters,
 facet counts, sorting and paging all work on search results too.
+
+### Homepage
+
+| Method | Path | Response |
+|--------|------|----------|
+| GET | `/api/homepage` | `{"blocks": [{"id", "type", "title", "config"}]}`: the **enabled** rows of `homepage_blocks`, ordered by `position` (ties by `id`) |
+| GET | `/api/blocks/hero-banner` | `{"items": [{"id", "title", "subtitle", "ctaLabel", "linkUrl", "imageUrl"}]}`: active rows of `banners`, in order |
+| GET | `/api/blocks/best-sellers?limit=` | `{"items": [product], "viewAllUrl"}`: in-stock products with the most units sold |
+| GET | `/api/blocks/deals?limit=` | same shape: products whose cheapest in-stock offer is discounted, biggest discount (%) first |
+| GET | `/api/blocks/new-releases?limit=` | same shape: released products (date ≤ today), newest first |
+
+`limit` is 1–24 (default 10); the homepage passes it from the block's `config`.
+
+How it works:
+
+- **The layout is data.** `homepage_blocks` lists the blocks (`type`, `title`, `position`, `enabled`, per-type
+  `config` JSON). Reordering or hiding a block is an `UPDATE`, no deploy. `GET /api/homepage` returns only the
+  layout, no content (`backend/internal/homepage`).
+- **One package per block type**, each with its own endpoint and SQL over its own data source
+  (`backend/internal/blocks/<type>`). Product rows share `blocks.ProductRow` / `blocks.ParseLimit` and the
+  catalog's card columns, so every product card in the API has the same shape. Each "View all" link is a store
+  URL with the same ordering (`sort=popular`, `sort=discount`, `sort=newest`).
+- **Frontend** (`frontend/src/features/home`): `blockRegistry.ts` maps a type to a component; types it doesn't
+  know are skipped. Each block fetches its own endpoint with its own skeleton and error state ("Try again"), and
+  sits in its own error boundary, so a block that fails to load or to render never takes the page down with it.
+  A block with nothing to show (e.g. no deals) leaves its section out.
+- **Adding a block type**: a backend package + endpoint registered in `main.go`, a component, one registry
+  line, and a `homepage_blocks` row (migration).
 
 ### Auth
 

@@ -110,10 +110,13 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
   `{"user": null}` for guests (not 401). Frontend: `useCurrentUser()` is the only source of "who is signed in";
   protected pages go inside the `<RequireAuth />` route in `App.tsx` (orders, checkout return pages); per-user query keys start with `"account"`
   (e.g. `["account", "orders"]`) so `useLogout` clears them; links to sign in use `authPath("/login", here)`.
-- **Homepage**: `GET /api/homepage` returns the ordered, enabled blocks from `homepage_blocks`. Each block type has
-  its own backend package + endpoint (`/api/blocks/hero-banner`, `/api/blocks/best-sellers`, `/api/blocks/deals`, …).
-  The frontend has a registry type → component, fetches each block independently with its own skeleton and error
-  state, and skips unknown types.
+- **Homepage**: `GET /api/homepage` returns the ordered, enabled blocks from `homepage_blocks` (`{id, type, title,
+  config}`, config passed through as raw JSON). Each block type has its own backend package under
+  `internal/blocks/<type>` + endpoint (`/api/blocks/hero-banner`, `/best-sellers`, `/deals`, `/new-releases`);
+  product rows answer `blocks.ProductRow` `{items, viewAllUrl}`, take `?limit=` from the block config, and select
+  `catalog.SummaryColumns` read with `catalog.CollectSummaries`. The frontend has a registry type → component
+  (`features/home/blockRegistry.ts`), fetches each block independently with its own skeleton, error state and
+  `ErrorBoundary`, skips unknown types, and hides blocks with no items.
 
 ## Conventions
 
@@ -151,7 +154,11 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
    and expiry release keys, `/orders` history + `/orders/:id` with reveal/copy keys, migration `0004_checkout.sql`.
    Production needs `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in the Render dashboard and the Stripe webhook
    endpoint `https://marketplace-api-en6w.onrender.com/api/webhooks/stripe`.
-7. **Homepage blocks**: `/api/homepage` + per-block packages/endpoints, frontend block registry.
+7. **Homepage blocks** ✅ (done 2026-12-13): `/` is the homepage. `GET /api/homepage` (`internal/homepage`) returns
+   the enabled `homepage_blocks` by position; block packages under `internal/blocks/` (herobanner, bestsellers,
+   deals, newreleases; migration `0005` adds new releases) each own an endpoint + SQL; store sort `discount` backs
+   the deals "View all". Frontend `features/home`: `blockRegistry.ts`, per-block query/skeleton/error/ErrorBoundary,
+   full-width alternating bands, product carousels. Non-home pages render inside the `PageContainer` layout route.
 8. **Styling pass**: match Eneba look across all pages, loading/empty/error states.
 9. **Wrap-up**: chat log export, final README, scope justification.
 

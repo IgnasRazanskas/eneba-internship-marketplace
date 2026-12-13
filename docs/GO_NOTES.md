@@ -138,6 +138,8 @@ file. This file grows as new idioms appear.
 | **`tx, err := pool.Begin(ctx)`; `defer tx.Rollback(ctx)`; pass `pgx.Tx` to helpers; `tx.Commit(ctx)`** | `await using var tx = await conn.BeginTransactionAsync()` passed to helper methods; any early `return` rolls back. | `orders/lifecycle.go` |
 | **`tag, err := tx.Exec(...)`; `tag.RowsAffected()`** | The `int` returned by `ExecuteNonQuery()`: how many rows the UPDATE changed (here: how many keys were reserved). | `reserveKeys` |
 | **Read all rows before the next query** in a transaction | Like a `DataReader` with MARS off: one connection runs one command at a time, so collect rows into a slice first. | `itemsToDeliver` |
+| **Scanning `jsonb` into `json.RawMessage`** | Reading a `jsonb` column as a `JsonElement` you pass on untouched: the homepage returns each block's `config` as stored, because only that block type knows its shape. | `homepage/homepage.go` |
+| **Exported SQL fragment + row collector** `catalog.SummaryColumns`, `catalog.CollectSummaries(rows)` | A shared Dapper column list + mapper: other packages write their own `WHERE`/`ORDER BY` but read product cards the one way. | `blocks/bestsellers/bestsellers.go` |
 | **`make_interval(secs => $4)`** with a `float64` argument | Passing a `TimeSpan` as SQL `interval`: computed with the database clock, the same clock `now()` in the `sellable_keys` view uses. | `reserveKeys` |
 
 ## Testing
@@ -153,4 +155,7 @@ file. This file grows as new idioms appear.
 | **`t.Skipf(...)`** | `Skip.If(...)` / `[Fact(Skip = ...)]` decided at runtime: database tests skip when no database is reachable. | `testRepo` |
 | **`t.Helper()`** | Marks a helper so a failure is reported at the caller's line, not inside the helper. No direct C# equivalent. | fixtures in `lifecycle_test.go` |
 | **`t.Cleanup(func)`** | `IDisposable` on the test class: runs after the test (here: stops the fake server). | `stripe/stripe_test.go` |
+| **External test package** `package blocks_test` in `internal/blocks` | A separate test assembly without `InternalsVisibleTo`: it sees only exported names, and it may import packages that import `blocks` (the block subpackages), which the `blocks` package itself can't do without an import cycle. | `blocks/blocks_test.go` |
+| **`slices.Equal(got, want)`** | `got.SequenceEqual(want)`: same length and same elements in the same order. | `homepage/homepage_test.go` |
+| **`for range 3 { ... }`** (Go 1.22+) | `for (var i = 0; i < 3; i++)` when `i` isn't needed: `range` over an integer counts 0..n-1. | `TestHomepageBreaksPositionTiesByID` |
 | **`t.Run(name, func)` for steps of one scenario** | Nested test cases: each subtest passes or fails on its own and shows by name in the output. | `TestExpiredReservation` |
