@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — the single source of truth for colors, fonts, radii and sizes.
+ *
+ * Tailwind v4 turns every variable in @theme into both a CSS variable and utility classes:
+ *   --color-card        → bg-card, text-card, border-card, var(--color-card)
+ *   --radius-button     → rounded-button
+ *   --container-page    → max-w-page
+ * Components must use these classes/variables, never raw hex values.
+ */
+@theme {
+  /* Typography */
+  --font-sans: "Metropolis", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Surfaces */
+  --color-page: #4618ac;            /* page background */
+  --color-page-alt: #351084;        /* alternating darker section band */
+  --color-header: #4618ac;          /* header background */
+  --color-divider: rgb(0 0 0 / 0.25); /* line between header rows (categories bar) */
+  --color-card: #1f0a4d;            /* product cards, panels */
+  --color-card-hover: #2a1166;
+  --color-field: rgb(255 255 255 / 0.08); /* input backgrounds on purple */
+  --color-border: rgb(255 255 255 / 0.2);
+  --color-border-strong: rgb(255 255 255 / 0.6);
+
+  /* Brand / actions */
+  --color-accent: #fad318;          /* primary yellow button */
+  --color-accent-hover: #ffe14d;
+  --color-on-accent: #1f0a4d;       /* text on yellow */
+
+  /* Text */
+  --color-text: #ffffff;
+  --color-text-muted: rgb(255 255 255 / 0.72);
+  --color-text-subtle: rgb(255 255 255 / 0.5);
+
+  /* Semantic */
+  --color-region: #6ee7b7;          /* region label on cards ("GLOBAL", "EUROPE") */
+  --color-discount: #9be15d;        /* discount percentage */
+  --color-danger: #ff6b6b;
+
+  /* Shape — Eneba uses almost square corners */
+  --radius-card: 0px;
+  --radius-button: 2px;
+  --radius-field: 2px;
+
+  /* Layout */
+  --container-page: 1240px;         /* max content width */
+  --spacing-header: 64px;           /* height of the top header row */
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-page font-sans text-text antialiased;
+  }
+
+  /* Visible keyboard focus everywhere, in the brand yellow. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
