@@ -21,6 +21,8 @@
   --color-divider: rgb(0 0 0 / 0.25); /* line between dropdown rows */
   --color-overlay: rgb(0 0 0 / 0.6); /* darkens the page behind the open search */
   --color-cover-hover: rgb(0 0 0 / 0.1); /* darkens a product cover while its card is hovered */
+  --color-pill: #2c0e6c;            /* active filter pills above the store results */
+  --color-pill-hover: #3c1395;
   --color-outline-hover: rgb(0 0 0 / 0.4); /* outline buttons on hover (with a yellow border) */
   --color-card: #1f0a4d;            /* product cards, panels */
   --color-card-hover: #2a1166;

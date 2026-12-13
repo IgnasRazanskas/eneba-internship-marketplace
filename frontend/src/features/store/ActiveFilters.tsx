@@ -81,7 +81,7 @@ function FilterPill({ title, count, group, params, children }: FilterPillProps) 
         aria-expanded={open}
         aria-controls={wide ? panelId : undefined}
         aria-haspopup={wide ? undefined : "dialog"}
-        className="flex items-center gap-1.5 rounded-full bg-card px-4 py-1.5 text-sm font-semibold transition-colors hover:bg-card-hover"
+        className="flex items-center gap-1.5 rounded-full bg-pill px-4 py-1.5 text-sm font-semibold transition-colors hover:bg-pill-hover"
       >
         {title} ({count})
         <ChevronUp className={`size-4 transition-transform ${open ? "" : "rotate-180"}`} aria-hidden="true" />
