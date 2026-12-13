@@ -160,7 +160,7 @@ export function SearchBox() {
           onFocus={() => setOpen(true)}
           onBlur={close}
           onKeyDown={handleKeyDown}
-          className="h-10 w-full rounded-field border border-border-strong bg-field pr-10 pl-10 text-sm font-semibold placeholder:text-text-subtle focus:border-text focus:bg-card focus:outline-none"
+          className="h-10 w-full rounded-field border border-border-strong bg-transparent pr-10 pl-10 text-sm font-semibold placeholder:text-text-subtle focus:border-text focus:bg-card focus:outline-none"
         />
 
         {text && (
