@@ -29,7 +29,11 @@ func main() {
 }
 
 func run() error {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	slog.Info("starting", "env", cfg.Env)
 
 	// ctx is cancelled on Ctrl+C or SIGTERM (what Render sends on deploy), which triggers a graceful shutdown.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

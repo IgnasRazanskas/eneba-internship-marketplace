@@ -1,4 +1,6 @@
-# Eneba-style Marketplace
+# keyhub
+
+> **Homework assignment for the Eneba Software Engineer Internship. Not affiliated with Eneba.**
 
 A digital-goods marketplace (game keys, gift cards, DLC, subscriptions) in the style of eneba.com,
 built for an internship assignment ([docs/ASSIGNMENT.md](docs/ASSIGNMENT.md)).
@@ -64,6 +66,20 @@ docker compose up -d     # the next API start re-applies migrations + seed
 | `pageSize` | `24`               | 1–60, default 24 |
 
 Errors are returned as `{"error": "message"}` with a matching status code (400 for bad params, 404, 500).
+
+## Deployment
+
+| Part     | Host | Config |
+|----------|------|--------|
+| Frontend | Vercel (root directory `frontend`) | [frontend/vercel.json](frontend/vercel.json): `/api/*` is rewritten to the Render backend, everything else falls back to `index.html` |
+| Backend  | Render, Docker, free tier | [render.yaml](render.yaml) + [backend/Dockerfile](backend/Dockerfile); health check `/api/health` |
+| Database | Neon Postgres, free tier | `DATABASE_URL` set in the Render dashboard |
+
+The browser only ever talks to the Vercel domain. Vercel forwards `/api/*` to Render, so cookies are
+same-origin and no CORS setup is needed. Migrations and seed data run automatically when the backend starts.
+
+Note: Render's free tier sleeps after ~15 minutes without traffic, so the first request after a pause can
+take up to a minute.
 
 ## Project layout
 

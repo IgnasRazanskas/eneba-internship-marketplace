@@ -1,0 +1,18 @@
+# Render Blueprint: describes the backend service so it can be created from the dashboard
+# (New → Blueprint → pick this repo). Secrets are NOT stored here: values marked `sync: false`
+# are entered once in the Render dashboard.
+services:
+  - type: web
+    name: marketplace-api
+    runtime: docker
+    plan: free
+    region: frankfurt                 # keep close to the Neon database (AWS eu-central-1)
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true                  # redeploy on every push to the main branch
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false                   # set in the dashboard (Neon connection string)

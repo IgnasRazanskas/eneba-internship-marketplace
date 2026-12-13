@@ -20,6 +20,7 @@ file. This file grows as new idioms appear.
 |----|---------------|-------|
 | **`struct`** | A `class`/`record` with fields only. Methods are declared outside it. | `catalog/model.go` |
 | **Method with receiver** `func (r *Repo) ListProducts(...)` | An instance method; `r` is `this`. `*Repo` = method can mutate / avoids copying. | `catalog/repo.go` |
+| **Value receiver** `func (c Config) IsProduction() bool` | A method on a small immutable value (like a `readonly struct` method): `c` is a copy, so it can't change the original. | `internal/config/config.go` |
 | **Constructor function** `NewRepo(db) *Repo` | A constructor. Go has none built in, so `NewX` is the convention. | `catalog/repo.go` |
 | **Dependency passing** `catalog.NewHandler(catalog.NewRepo(pool))` | Constructor injection, wired by hand in `main` instead of a DI container. | `cmd/api/main.go` |
 | **Struct tags** `` `json:"minPriceCents"` `` | `[JsonPropertyName("minPriceCents")]`. | `catalog/model.go` |

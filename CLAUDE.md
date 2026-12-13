@@ -2,7 +2,9 @@
 
 Internship assignment (full text: `docs/ASSIGNMENT.md`). Received 2026-12-09, **due 2026-12-16**.
 A digital-goods marketplace (game keys, gift cards, DLC, subscriptions) that looks and feels like eneba.com.
-The full agent chat log is a public deliverable: **never print, paste or commit secrets.**
+The full agent chat log is a public deliverable: **never print, paste or commit secrets**, and never ask the
+user to paste secrets into the chat. Secrets (DB URL, JWT secret, Stripe keys) are entered only in the
+Render/Vercel dashboards; the code reads them from env vars.
 
 ## Scope (build ONLY this)
 
@@ -26,7 +28,10 @@ currency switchers, notifications / live feed, seller dashboard, social login (G
 - Don't build a feature just because it appears in a screenshot. If a screenshot shows an out-of-scope
   feature, leave it out entirely.
 - **No dead buttons or links.** If something isn't implemented yet, don't render it.
-- Logo is simple text (`BRAND_NAME` in `frontend/src/config.ts`), never Eneba's logo image.
+- Logo is simple text with a **neutral brand name** (`BRAND_NAME = "keyhub"` in `frontend/src/config.ts`),
+  never Eneba's name or logo as our brand.
+- README top and the site footer must state: "Homework assignment for the Eneba Software Engineer Internship.
+  Not affiliated with Eneba." (`DISCLAIMER` in `frontend/src/config.ts`).
 
 ## Stack
 
@@ -40,7 +45,8 @@ currency switchers, notifications / live feed, seller dashboard, social login (G
 | Local dev | `docker-compose.yml` runs Postgres 16 on host port **5433**; Vite dev server proxies `/api/*` to Go on :8080 |
 | Deploy    | Vercel (frontend, rewrites `/api/*` → Render so cookies stay same-origin), Render Docker free tier (backend), Neon (Postgres) |
 
-Config only via env vars. Commit `.env.example`, never `.env`.
+Config only via env vars. Commit `.env.example`, never `.env`. `APP_ENV=production` (set in the Dockerfile and
+`render.yaml`) makes missing required config a startup error instead of falling back to local defaults.
 
 ## Repository layout
 
@@ -103,14 +109,17 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
 1. **Scaffold** ✅ (done 2026-12-13): repo layout, docker-compose Postgres, migrations + seed, Go API (`/api/health`,
    `/api/products` with filters/sort/pagination, `/api/products/{slug}` with offers + sellers), Vite app with layout
    shell and basic store page, README.
-2. **Search**: `q` on product list with ranking, `/api/search/suggest`, header search dropdown, search results page.
-3. **Product page**: full details + seller offer comparison.
-4. **Auth**: register/login/logout/me, bcrypt, JWT cookie, protected routes.
-5. **Cart + checkout + Stripe**: localStorage cart, server-side order creation, Stripe Checkout (test mode),
+2. **Deploy** (moved early so every later phase ships to a live URL): `backend/Dockerfile`, `render.yaml`
+   (Render Blueprint, Docker, free tier), Neon Postgres, `frontend/vercel.json` (`/api/*` rewrite to Render +
+   SPA fallback). The user does account/dashboard setup; secrets are entered only in dashboards.
+3. **Search**: `q` on product list with ranking, `/api/search/suggest`, header search dropdown, search results page.
+4. **Product page**: full details + seller offer comparison.
+5. **Auth**: register/login/logout/me, bcrypt, JWT cookie, protected routes.
+6. **Cart + checkout + Stripe**: localStorage cart, server-side order creation, Stripe Checkout (test mode),
    webhook/confirmation → atomic key delivery, order history.
-6. **Homepage blocks**: `/api/homepage` + per-block packages/endpoints, frontend block registry.
-7. **Styling pass**: match Eneba look across all pages, loading/empty/error states.
-8. **Deploy**: Dockerfile, Render + Neon + Vercel, chat log export.
+7. **Homepage blocks**: `/api/homepage` + per-block packages/endpoints, frontend block registry.
+8. **Styling pass**: match Eneba look across all pages, loading/empty/error states.
+9. **Wrap-up**: chat log export, final README, scope justification.
 
 ## Running locally
 
