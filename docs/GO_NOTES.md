@@ -30,6 +30,8 @@ file. This file grows as new idioms appear.
 | **Slices** `[]Offer` | `List<Offer>`. `append(s, x)` returns the (maybe re-allocated) slice, so you always reassign. | `repo.go` |
 | **nil slice vs empty slice** | `nil` slice → JSON `null`; `[]Offer{}` → `[]`. We initialise to empty so the frontend always gets arrays. | `repo.go` |
 | **Maps** `map[string]int{}` | `Dictionary<string,int>`. Missing key returns the zero value (`counts["x"]` → 0), no exception. | `repo.go` `facet()` |
+| **"comma ok" lookup** `guide, ok := activationGuides[platform]` | `TryGetValue`: `ok` says whether the key was there, so a missing key and a zero value can be told apart. | `catalog/guides.go` |
+| **Elided types in literals** `map[string]Activation{"steam": {Summary: ...}}` | Like target-typed `new()` in C#: inside a map or slice literal the element type is known, so `{...}` is enough. | `catalog/guides.go` |
 | **`any`** | `object`. | `httpx.WriteJSON(v any)`, `sqlFilter.args []any` |
 | **Interfaces are implicit** | No `: IFoo`. A type satisfies an interface just by having the methods. `pgx.Row` (has `Scan`) is satisfied by both `QueryRow`'s result and `Rows`. | `scanSummary(row pgx.Row)` |
 | **`const` block** | `const` fields. | `catalog/filters.go`, `params.go` |

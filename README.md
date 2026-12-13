@@ -52,7 +52,8 @@ docker compose up -d     # the next API start re-applies migrations + seed
 |--------|-------------------------|-------------|
 | GET    | `/api/health`           | `{"status":"ok"}` when the API can reach the database |
 | GET    | `/api/products`         | Paged product list with filters, sort and facet counts |
-| GET    | `/api/products/{slug}`  | One product with its in-stock seller offers, cheapest first |
+| GET    | `/api/products/{slug}`  | One product with its in-stock seller offers (cheapest first), region note and activation guide |
+| GET    | `/api/products/{slug}/related` | Up to 8 similar in-stock products: `{"items"}`. Score = matching type + genre + platform, plus name similarity |
 | GET    | `/api/search/suggest?q=`| Top 6 matches for the header search dropdown: `{"query", "items", "total"}`. Fewer than 2 characters → no items |
 
 `GET /api/products` query parameters (all optional):

@@ -119,7 +119,9 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
    SPA fallback). The user does account/dashboard setup; secrets are entered only in dashboards.
 3. **Search** ✅ (done 2026-12-13): `q` on product list with ranking, `/api/search/suggest`, header search dropdown
    (ARIA combobox, debounced), search results page = store page with `?q=` and a removable search chip.
-4. **Product page**: full details + seller offer comparison.
+4. **Product page** ✅ (done 2026-12-13): details, region note + per-platform activation guide (copy in
+   `catalog/guides.go`), seller offer comparison (best price + others with the difference), sticky price box,
+   description / activation tabs, `GET /api/products/{slug}/related` ("You might also like"). Buy buttons come in phase 6.
 5. **Auth**: register/login/logout/me, bcrypt, JWT cookie, protected routes.
 6. **Cart + checkout + Stripe**: localStorage cart, server-side order creation, Stripe Checkout (test mode),
    webhook/confirmation → atomic key delivery, order history.
