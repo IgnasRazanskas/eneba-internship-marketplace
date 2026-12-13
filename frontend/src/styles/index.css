@@ -78,6 +78,13 @@
       translate: -100% 0;
     }
   }
+  /* Bottom sheets (a filter group opened from its pill on phones and tablets) slide up. */
+  --animate-sheet-in: sheet-in 0.2s ease-out;
+  @keyframes sheet-in {
+    from {
+      translate: 0 100%;
+    }
+  }
 }
 
 /* Hides the scrollbar of a sideways-scrolling row (homepage carousels); it still scrolls by swipe,

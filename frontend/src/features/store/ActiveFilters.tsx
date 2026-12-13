@@ -2,9 +2,13 @@ import { useId, type ReactNode } from "react";
 import { ChevronUp } from "lucide-react";
 
 import type { Facets } from "../../api/catalog";
+import { Drawer } from "../../components/Drawer";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import { usePopover } from "../../lib/usePopover";
 import { FacetOptions, PriceForm } from "./FilterSidebar";
 import type { FilterGroup, StoreParams } from "./useStoreParams";
+
+const WIDE_QUERY = "(min-width: 1024px)"; // Tailwind's lg
 
 const listGroups = [
   { group: "type", title: "Type" },
@@ -57,11 +61,16 @@ type FilterPillProps = {
   children: ReactNode;
 };
 
-/** "Platform (1) ⌄": opens the group's options; its own "Clear all" removes just this group. */
+/**
+ * "Platform (1) ⌄": opens the group's options (a dropdown on wide screens, a bottom sheet on phones and
+ * tablets); its own "Clear all" removes just this group.
+ */
 function FilterPill({ title, count, group, params, children }: FilterPillProps) {
   // Ticking an option changes the URL's query string; the dropdown stays open for the next one.
   const { open, setOpen, containerRef, buttonRef } = usePopover({ keepOpenOnQueryChange: true });
   const panelId = useId();
+  const sheetTitleId = useId();
+  const wide = useMediaQuery(WIDE_QUERY); // lg and up: a dropdown under the pill; below: a bottom sheet
 
   return (
     <div ref={containerRef} className="relative">
@@ -70,14 +79,15 @@ function FilterPill({ title, count, group, params, children }: FilterPillProps) 
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={wide ? panelId : undefined}
+        aria-haspopup={wide ? undefined : "dialog"}
         className="flex items-center gap-1.5 rounded-full bg-card px-4 py-1.5 text-sm font-semibold transition-colors hover:bg-card-hover"
       >
         {title} ({count})
         <ChevronUp className={`size-4 transition-transform ${open ? "" : "rotate-180"}`} aria-hidden="true" />
       </button>
 
-      {open && (
+      {open && wide && (
         <div
           id={panelId}
           role="group"
@@ -95,6 +105,38 @@ function FilterPill({ title, count, group, params, children }: FilterPillProps) 
             </button>
           </div>
         </div>
+      )}
+
+      {/* Phones and tablets: the same options in a sheet that slides up from the bottom, like Eneba's. */}
+      {!wide && (
+        <Drawer
+          open={open}
+          onClose={() => setOpen(false)}
+          side="bottom"
+          titleId={sheetTitleId}
+          title={<h2 className="text-xl font-extrabold">{title}</h2>}
+          className="bg-surface"
+          footer={
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => params.clearGroup(group)}
+                className="h-11 rounded-button border border-text font-bold transition-colors hover:border-accent hover:bg-outline-hover"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="h-11 rounded-button bg-accent font-bold text-on-accent transition-colors hover:bg-accent-hover"
+              >
+                Show results
+              </button>
+            </div>
+          }
+        >
+          <div className="px-5 py-4">{children}</div>
+        </Drawer>
       )}
     </div>
   );
