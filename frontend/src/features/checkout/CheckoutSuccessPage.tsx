@@ -6,7 +6,6 @@ import { confirmCheckout } from "../../api/orders";
 import { Spinner } from "../../components/Spinner";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { clearCart } from "../cart/cart";
-import { CheckoutSteps } from "./CheckoutSteps";
 
 /** How often to ask again while the payment isn't confirmed yet, and for how long at most. */
 const POLL_INTERVAL_MS = 2_000;
@@ -95,8 +94,7 @@ export function CheckoutSuccessPage() {
 
   return (
     <div>
-      <CheckoutSteps current={3} />
-      <div className="flex flex-col items-center bg-card py-20 text-center">
+      <div className="flex flex-col items-center bg-checkout-panel py-20 text-center">
         <Spinner label="Confirming your payment" className="size-16" />
         <p className="mt-6 text-xl font-extrabold">Confirming your payment…</p>
         <p className="mt-1 text-text-muted">This can take a few seconds. Your keys are on the way.</p>
@@ -108,8 +106,7 @@ export function CheckoutSuccessPage() {
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <CheckoutSteps current={3} />
-      <div className="mx-auto max-w-xl bg-card px-6 py-12 text-center">
+      <div className="mx-auto max-w-xl bg-checkout-panel px-6 py-12 text-center">
         <h1 className="text-2xl font-extrabold">{title}</h1>
         <div className="mt-2 text-text-muted">{children}</div>
       </div>

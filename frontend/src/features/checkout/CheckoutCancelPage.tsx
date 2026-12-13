@@ -5,7 +5,6 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { cancelOrder } from "../../api/orders";
 import { Spinner } from "../../components/Spinner";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { CheckoutSteps } from "./CheckoutSteps";
 
 /**
  * /checkout/cancel?order=… — where Stripe's "back" link leads. The server closes the payment page and
@@ -50,8 +49,7 @@ export function CheckoutCancelPage() {
 
   return (
     <div>
-      <CheckoutSteps current={2} />
-      <div className="mx-auto max-w-xl bg-card px-6 py-12 text-center">
+      <div className="mx-auto max-w-xl bg-checkout-panel px-6 py-12 text-center">
         <h1 className="text-2xl font-extrabold">Payment cancelled</h1>
         <p className="mt-2 text-text-muted">
           {cancel.isError

@@ -62,7 +62,7 @@ export function OrderPage() {
 
   return (
     <div>
-      {justPaid && paid && <CheckoutSteps current={3} done />}
+      {justPaid && paid && <CheckoutSteps current={3} done className="mb-8" />}
 
       <Link to="/orders" className="text-sm font-semibold text-text-muted hover:text-text">
         ← My orders

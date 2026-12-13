@@ -2,14 +2,22 @@ import { CheckIcon } from "../cart/icons";
 
 const steps = ["Cart", "Payment", "Get your keys"];
 
+type Props = {
+  /** The step the buyer is on (1-based); earlier steps show a check mark. */
+  current: 1 | 2 | 3;
+  /** Marks the current step as finished too (the keys are delivered). */
+  done?: boolean;
+  className?: string;
+};
+
 /**
- * Eneba's checkout progress bar: 1 Cart — 2 Payment — 3 Get your keys.
- * `current` is the step the buyer is on (1-based); earlier steps show a check mark.
- * `done` marks the last step as finished too (the keys are delivered).
+ * Eneba's checkout progress bar: (1) Cart ——— (2) Payment ——— (3) Get your keys.
+ * Shown in the checkout header, and on the order page right after paying.
+ * On narrow screens only the current step's label is shown, so the bar fits.
  */
-export function CheckoutSteps({ current, done = false }: { current: 1 | 2 | 3; done?: boolean }) {
+export function CheckoutSteps({ current, done = false, className = "" }: Props) {
   return (
-    <ol className="mb-8 flex items-center gap-3 text-sm font-semibold" aria-label="Checkout progress">
+    <ol className={`flex items-center gap-3 text-sm font-semibold ${className}`} aria-label="Checkout progress">
       {steps.map((label, i) => {
         const step = i + 1;
         const finished = step < current || (done && step === current);
@@ -17,27 +25,22 @@ export function CheckoutSteps({ current, done = false }: { current: 1 | 2 | 3; d
 
         return (
           <li key={label} className={`flex items-center gap-3 ${step < steps.length ? "flex-1" : ""}`}>
-            <span
-              className="flex shrink-0 items-center gap-2"
-              aria-current={active ? "step" : undefined}
-            >
+            <span className="flex shrink-0 items-center gap-2" aria-current={active ? "step" : undefined}>
               <span
-                className={`flex size-7 items-center justify-center rounded-full border-2 text-xs font-bold ${
-                  finished
-                    ? "border-success text-success"
-                    : active
-                      ? "border-success bg-success text-on-accent"
-                      : "border-border text-text-subtle"
+                className={`flex size-6 items-center justify-center rounded-full text-xs font-bold ${
+                  finished || active ? "bg-success text-text" : "bg-text/20 text-text-muted"
                 }`}
               >
                 {finished ? <CheckIcon className="size-4" /> : step}
               </span>
-              <span className={finished || active ? "text-success" : "text-text-subtle"}>
+              <span
+                className={`${finished || active ? "text-success" : "text-text-subtle"} ${active ? "" : "sr-only sm:not-sr-only"}`}
+              >
                 {label}
                 {finished && <span className="sr-only"> (done)</span>}
               </span>
             </span>
-            {step < steps.length && <span className="h-px flex-1 bg-border" aria-hidden="true" />}
+            {step < steps.length && <span className="h-px flex-1 bg-border-strong/40" aria-hidden="true" />}
           </li>
         );
       })}

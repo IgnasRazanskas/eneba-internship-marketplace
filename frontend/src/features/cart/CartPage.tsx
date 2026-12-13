@@ -6,7 +6,6 @@ import { discountPercent, formatPrice } from "../../lib/money";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { authPath } from "../auth/redirect";
 import { useCurrentUser } from "../auth/useAuth";
-import { CheckoutSteps } from "../checkout/CheckoutSteps";
 import { removeFromCart } from "./cart";
 import { CheckoutOverlay, QuantityStepper } from "./CartControls";
 import { CartIcon, InfoIcon, TrashIcon } from "./icons";
@@ -24,12 +23,11 @@ export function CartPage() {
 
   return (
     <div>
-      <CheckoutSteps current={1} />
 
       {quote.isPending ? (
         <CartSkeleton />
       ) : quote.isError ? (
-        <div className="bg-card p-8 text-center">
+        <div className="bg-checkout-panel p-8 text-center">
           <p className="font-semibold">Couldn't load your cart: {quote.error.message}</p>
           <button
             type="button"
@@ -41,7 +39,7 @@ export function CartPage() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
-          <section className="bg-card p-5" aria-labelledby="cart-heading">
+          <section className="bg-checkout-panel p-5" aria-labelledby="cart-heading">
             <h1 id="cart-heading" className="mb-4 text-xl font-extrabold">
               My cart
             </h1>
@@ -69,7 +67,7 @@ function CartLineRow({ line }: { line: CartLine }) {
   const productPath = `/product/${line.product.slug}`;
 
   return (
-    <article className="flex gap-4 bg-card-hover p-3">
+    <article className="flex gap-4 bg-checkout-line p-3">
       <Link to={productPath} className="w-20 shrink-0" tabIndex={-1} aria-hidden="true">
         <ProductCover product={line.product} showName={false} />
       </Link>
@@ -126,12 +124,12 @@ function DeliveryBox() {
   const { data: user, isPending } = useCurrentUser();
 
   return (
-    <section className="bg-card p-5" aria-labelledby="delivery-heading">
+    <section className="bg-checkout-panel p-5" aria-labelledby="delivery-heading">
       <h2 id="delivery-heading" className="text-lg font-extrabold">
         Where should we deliver your keys?
       </h2>
       {isPending ? (
-        <div className="mt-3 h-12 animate-pulse bg-card-hover" />
+        <div className="mt-3 h-12 animate-pulse bg-checkout-line" />
       ) : user ? (
         <p className="mt-2 text-sm text-text-muted">
           To your account <strong className="text-text">{user.email}</strong>. You'll find them under My orders
@@ -167,7 +165,7 @@ function SummaryBox({ items, quote, updating }: { items: CartItem[]; quote: Cart
   const { itemCount, totalCents, blocked } = summarize(orderedLines(items, quote));
 
   return (
-    <section className="bg-card" aria-labelledby="summary-heading">
+    <section className="bg-checkout-panel" aria-labelledby="summary-heading">
       <div className="p-5">
         <h2 id="summary-heading" className="text-lg font-extrabold">
           Summary
@@ -213,7 +211,7 @@ function SummaryBox({ items, quote, updating }: { items: CartItem[]; quote: Cart
 
 function EmptyCart() {
   return (
-    <div className="mx-auto max-w-xl bg-card px-6 py-16 text-center">
+    <div className="mx-auto max-w-xl bg-checkout-panel px-6 py-16 text-center">
       <CartIcon className="mx-auto size-14 text-text-muted" />
       <h1 className="mt-4 text-2xl font-extrabold">Your cart is empty</h1>
       <p className="mt-1 text-text-muted">Looks like you haven't picked anything yet.</p>
@@ -230,14 +228,14 @@ function EmptyCart() {
 function CartSkeleton() {
   return (
     <div className="grid animate-pulse gap-6 lg:grid-cols-[1fr_360px]" aria-busy="true" aria-label="Loading your cart">
-      <div className="flex flex-col gap-3 bg-card p-5">
-        <div className="h-6 w-32 bg-card-hover" />
-        <div className="h-28 bg-card-hover" />
-        <div className="h-28 bg-card-hover" />
+      <div className="flex flex-col gap-3 bg-checkout-panel p-5">
+        <div className="h-6 w-32 bg-checkout-line" />
+        <div className="h-28 bg-checkout-line" />
+        <div className="h-28 bg-checkout-line" />
       </div>
       <div className="flex flex-col gap-6">
-        <div className="h-32 bg-card" />
-        <div className="h-64 bg-card" />
+        <div className="h-32 bg-checkout-panel" />
+        <div className="h-64 bg-checkout-panel" />
       </div>
     </div>
   );

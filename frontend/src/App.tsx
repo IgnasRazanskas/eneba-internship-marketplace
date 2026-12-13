@@ -12,6 +12,7 @@ import { OrderPage } from "./features/orders/OrderPage";
 import { CartPage } from "./features/cart/CartPage";
 import { CheckoutSuccessPage } from "./features/checkout/CheckoutSuccessPage";
 import { CheckoutCancelPage } from "./features/checkout/CheckoutCancelPage";
+import { CheckoutLayout } from "./features/checkout/CheckoutLayout";
 import { NotFoundPage } from "./features/NotFoundPage";
 
 export function App() {
@@ -24,19 +25,25 @@ export function App() {
         <Route element={<PageContainer />}>
           <Route path="store" element={<StorePage />} />
           <Route path="product/:slug" element={<ProductPage />} />
-          {/* Open to guests: the cart lives in the browser; checking out asks them to sign in. */}
-          <Route path="cart" element={<CartPage />} />
 
           {/* Signed-in users only: guests are sent to /login?next=<this page>. */}
           <Route element={<RequireAuth />}>
             <Route path="orders" element={<OrdersPage />} />
             <Route path="orders/:id" element={<OrderPage />} />
-            {/* Stripe's payment page sends the buyer back to one of these. */}
-            <Route path="checkout/success" element={<CheckoutSuccessPage />} />
-            <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+
+      {/* The checkout has its own look, like Eneba's: a header with only the logo and the steps. */}
+      <Route element={<CheckoutLayout />}>
+        {/* Open to guests: the cart lives in the browser; checking out asks them to sign in. */}
+        <Route path="cart" element={<CartPage />} />
+        {/* Stripe's payment page sends the buyer back to one of these. */}
+        <Route element={<RequireAuth />}>
+          <Route path="checkout/success" element={<CheckoutSuccessPage />} />
+          <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
         </Route>
       </Route>
 

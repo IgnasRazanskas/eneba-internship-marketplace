@@ -1,20 +1,16 @@
-import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet } from "react-router";
 
+import { useScrollToTopOnNavigate } from "../../lib/useScrollToTopOnNavigate";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 
 /**
- * Page shell shared by every route: header, page content, footer. The content area is full width, so the
+ * Page shell of the store pages: header, page content, footer. The content area is full width, so the
  * homepage can draw edge-to-edge section bands; every other page sits inside <PageContainer />.
+ * The cart and checkout pages use <CheckoutLayout /> instead, sign-in pages <AuthLayout />.
  */
 export function Layout() {
-  // Opening another page (e.g. a related product at the bottom of a product page) starts at the top.
-  // Only the path counts: changing store filters or the page number in the query string keeps the scroll.
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  useScrollToTopOnNavigate();
 
   return (
     <div className="flex min-h-screen flex-col">
