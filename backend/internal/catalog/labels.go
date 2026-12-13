@@ -26,6 +26,11 @@ var productTypes = []Option{
 	{Value: "subscription", Label: "Subscriptions"},
 }
 
+// PlatformOption and RegionOption label a stored value for other packages (orders shows the platform
+// and region of what was bought), so every label stays defined here.
+func PlatformOption(value string) Option { return findOption(platforms, value) }
+func RegionOption(value string) Option   { return findOption(regions, value) }
+
 // findOption returns the option with the given value, or a fallback that shows the raw value.
 func findOption(options []Option, value string) Option {
 	for _, o := range options {

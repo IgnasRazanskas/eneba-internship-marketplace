@@ -225,8 +225,8 @@ func (r *Repo) offersForProduct(ctx context.Context, productID int64) ([]Offer, 
 		JOIN sellers s ON s.id = o.seller_id
 		JOIN LATERAL (
 			SELECT count(*) AS available
-			FROM product_keys k
-			WHERE k.offer_id = o.id AND k.status = 'available'
+			FROM sellable_keys k  -- available keys plus expired reservations (migration 0004)
+			WHERE k.offer_id = o.id
 		) stock ON true
 		WHERE o.product_id = $1
 		  AND stock.available > 0
