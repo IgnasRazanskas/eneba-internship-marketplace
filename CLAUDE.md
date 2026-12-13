@@ -83,9 +83,13 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
 - **Key delivery is atomic**: one transaction locks available keys (`FOR UPDATE SKIP LOCKED`), marks them sold,
   attaches them to order items, marks the order paid. Two buyers can never get the same key; out of stock
   fails cleanly.
-- **Search**: `ILIKE` for partial matches + `pg_trgm` similarity for typos, ranked exact/prefix > contains >
-  fuzzy, backed by a GIN trigram index. `GET /api/search/suggest?q=` returns the top ~6 for the header dropdown;
-  `GET /api/products` also accepts `q`.
+- **Search** (`backend/internal/catalog/search.go`): accent-folded lowercase names (`search_normalize()`,
+  migration 0003); match = name contains the query OR `word_similarity >= 0.5` (typos; skipped for queries under
+  3 chars); ranked exact > prefix > word-start > contains > fuzzy, then closeness and popularity.
+  `word_similarity()` is a plain function call, not the index-backed `<%` operator, because the operator's
+  threshold is a session setting (default 0.6 is too strict) that a connection pooler can lose; at this catalog
+  size Postgres scans anyway. `GET /api/search/suggest?q=` returns the top 6 for the header dropdown;
+  `GET /api/products` accepts `q` and then defaults to `sort=relevance`. The search results page is `/store?q=`.
 - **Homepage**: `GET /api/homepage` returns the ordered, enabled blocks from `homepage_blocks`. Each block type has
   its own backend package + endpoint (`/api/blocks/hero-banner`, `/api/blocks/best-sellers`, `/api/blocks/deals`, …).
   The frontend has a registry type → component, fetches each block independently with its own skeleton and error
@@ -113,7 +117,8 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
    https://marketplace-api-en6w.onrender.com; pushing to `main` auto-deploys both) (moved early so every later phase ships to a live URL): `backend/Dockerfile`, `render.yaml`
    (Render Blueprint, Docker, free tier), Neon Postgres, `frontend/vercel.json` (`/api/*` rewrite to Render +
    SPA fallback). The user does account/dashboard setup; secrets are entered only in dashboards.
-3. **Search**: `q` on product list with ranking, `/api/search/suggest`, header search dropdown, search results page.
+3. **Search** ✅ (done 2026-12-13): `q` on product list with ranking, `/api/search/suggest`, header search dropdown
+   (ARIA combobox, debounced), search results page = store page with `?q=` and a removable search chip.
 4. **Product page**: full details + seller offer comparison.
 5. **Auth**: register/login/logout/me, bcrypt, JWT cookie, protected routes.
 6. **Cart + checkout + Stripe**: localStorage cart, server-side order creation, Stripe Checkout (test mode),

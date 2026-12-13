@@ -55,6 +55,18 @@ file. This file grows as new idioms appear.
 | **`if v, err := f(); err != nil {}`** | Declares variables scoped to the `if`, like `if (TryX(out var v))`. | `params.go` |
 | **Only `for`, no `while`** | `for cond {}` is `while (cond)`, `for {}` is `while (true)`. | `for rows.Next()` in `repo.go` |
 | **`for _, name := range names`** | `foreach (var name in names)`. `range` yields `(index, value)`; `_` discards the index. | `database/migrate.go` |
+| **`switch s := q.Get("sort"); { case s == "": ... }`** | A `switch` with no value after it is an `if / else if` chain: each `case` is a boolean. The `s := ...;` part declares `s` for the switch only. Cases don't fall through, so no `break`. | `catalog/params.go` |
+| **Named return value** `func addSearch(...) (rank string)` | Like naming the return in a doc comment: it documents what the `string` means. We still `return x` explicitly. | `catalog/search.go` |
+
+## Strings and text
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`string` is bytes (UTF-8)**, `len(s)` counts bytes | A C# `string` is UTF-16 chars. In Go, `len("ö") == 2`. | `catalog/search.go` |
+| **`utf8.RuneCountInString(s)`** | `s.EnumerateRunes().Count()`: counts characters (runes), not bytes. Used for length limits. | `normalizeQuery` |
+| **`utf8.ValidString(s)`** | Checking for invalid UTF-8 bytes. A Go string can hold any bytes; Postgres rejects invalid UTF-8, so we check first and answer 400. | `normalizeQuery` |
+| **`strings.Join(strings.Fields(s), " ")`** | `string.Join(" ", s.Split((char[])null, RemoveEmptyEntries))`: trims and collapses whitespace. | `normalizeQuery` |
+| **`fmt.Sprintf("%[1]s = %[2]s", a, b)`** | `string.Format("{0} = {1}", a, b)`: `%[n]s` picks argument n, so one argument can be used several times. | `searchRank` |
 
 ## Concurrency and lifetime
 
@@ -89,3 +101,12 @@ file. This file grows as new idioms appear.
 | **`args...`** (spread a slice into variadic params) | `params object[] args`. | `r.db.Query(ctx, sql, f.args...)` |
 | **Go `[]string` → Postgres `text[]`** for `= ANY($1)` | Npgsql array parameters. | `buildFilter` |
 | **`pgx.ErrNoRows`** | `QuerySingle` throwing on "sequence contains no elements". | `ProductBySlug` |
+
+## Testing
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`foo_test.go`** next to the code, same package | A test project, but the tests live beside the code and can call unexported functions (like `InternalsVisibleTo`). | `catalog/params_test.go` |
+| **`func TestX(t *testing.T)`** + `go test ./...` | An xUnit `[Fact]` + `dotnet test`. Any function named `TestXxx` taking `*testing.T` is a test. | `params_test.go` |
+| **Table-driven tests**: a slice of anonymous structs + `t.Run(tt.name, ...)` | `[Theory]` with `[InlineData]` / `MemberData`: one test body, many named cases. | `TestParseListParamsSearch` |
+| **`t.Errorf` vs `t.Fatalf`** | `Errorf` records a failure and keeps going (like a soft assert); `Fatalf` stops this test case (like `Assert.Fail`). No assertion library needed. | `params_test.go` |

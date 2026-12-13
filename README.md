@@ -53,19 +53,31 @@ docker compose up -d     # the next API start re-applies migrations + seed
 | GET    | `/api/health`           | `{"status":"ok"}` when the API can reach the database |
 | GET    | `/api/products`         | Paged product list with filters, sort and facet counts |
 | GET    | `/api/products/{slug}`  | One product with its in-stock seller offers, cheapest first |
+| GET    | `/api/search/suggest?q=`| Top 6 matches for the header search dropdown: `{"query", "items", "total"}`. Fewer than 2 characters → no items |
 
 `GET /api/products` query parameters (all optional):
 
 | Param      | Example            | Notes |
 |------------|--------------------|-------|
+| `q`        | `eldn ring`        | search by name, up to 100 characters; tolerant of typos, partial names and accents |
 | `platform` | `steam,xbox`       | comma-separated: `steam`, `xbox`, `playstation`, `nintendo`, `ea_app`, `ubisoft_connect` |
 | `region`   | `europe`           | `global`, `europe`, `north_america` |
 | `type`     | `game,dlc`         | `game`, `gift_card`, `dlc`, `subscription` |
 | `minPrice` | `500`              | cents, compared with the cheapest in-stock offer |
 | `maxPrice` | `3000`             | cents |
-| `sort`     | `price_asc`        | `popular` (default), `price_asc`, `price_desc`, `newest`, `name` |
+| `sort`     | `price_asc`        | `popular` (default), `price_asc`, `price_desc`, `newest`, `name`; with `q` also `relevance` (then the default) |
 | `page`     | `2`                | 1-based |
 | `pageSize` | `24`               | 1–60, default 24 |
+
+### How search works
+
+Names and queries are compared accent-folded and lowercased (`search_normalize()`, migration `0003`), so
+`pokemon` finds "Pokémon". A product matches when its name **contains** the query, or when pg_trgm's
+`word_similarity` is at least **0.5**, which catches typos (`hollw knigt` → Hollow Knight). Results are ranked
+exact name → name starts with the query → a word starts with it → contains it → typo-only match, then by
+closeness and popularity. The same code serves the store's `q` filter and the suggest endpoint
+(`backend/internal/catalog/search.go`). The search results page is the store page with `?q=`, so filters,
+facet counts, sorting and paging all work on search results too.
 
 Errors are returned as `{"error": "message"}` with a matching status code (400 for bad params, 404, 500).
 
