@@ -77,7 +77,7 @@ function CategoryLink({ to, children }: { to: string; children: string }) {
   return (
     <Link
       to={to}
-      className={`flex items-center px-3 hover:bg-card ${isCurrent ? "text-accent" : "text-text"}`}
+      className={`flex items-center px-3 transition-colors hover:bg-card ${isCurrent ? "text-accent" : "text-text"}`}
       aria-current={isCurrent ? "page" : undefined}
     >
       {children}
