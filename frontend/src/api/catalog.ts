@@ -29,6 +29,7 @@ export type ProductSummary = {
   minPriceCents: number | null; // null = out of stock
   minOldPriceCents: number | null;
   offerCount: number;
+  bestOffer: { id: number; stock: number } | null; // the cheapest offer with stock: the card's "Add to cart"
 };
 
 export type ProductListResponse = {

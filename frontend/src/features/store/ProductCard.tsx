@@ -3,12 +3,26 @@ import { Link } from "react-router";
 import type { ProductSummary } from "../../api/catalog";
 import { ProductCover } from "../../components/ProductCover";
 import { discountPercent, formatPrice } from "../../lib/money";
+import { AddToCartButton } from "../cart/AddToCart";
 
+/**
+ * A product in a grid or carousel. Like Eneba's, the buttons are hidden at first: on hover (or when
+ * keyboard focus is inside the card) the info panel slides up over the cover and "View offers" and
+ * "Add to cart" (one key of the cheapest offer) appear under it. On touch screens, which have no hover,
+ * a tap on the card opens the product page, where the same buttons are.
+ */
 export function ProductCard({ product }: { product: ProductSummary }) {
   const href = `/product/${product.slug}`;
+  const offer = product.bestOffer;
+
+  // How far the panel moves up = the height of the button area below it (h-9 buttons, gap-2, pb-3):
+  // two buttons 36 + 8 + 36 + 12 = 92px = translate-y-23; just "View offers" 36 + 12 = 48px = translate-y-12.
+  const reveal = offer
+    ? "group-hover:-translate-y-23 group-focus-within:-translate-y-23"
+    : "group-hover:-translate-y-12 group-focus-within:-translate-y-12";
 
   return (
-    <article className="flex w-full flex-col rounded-card border border-transparent bg-card transition-colors hover:border-border-strong">
+    <article className="group flex w-full flex-col overflow-hidden rounded-card border border-transparent bg-card transition-colors hover:border-border-strong">
       <Link to={href} className="relative block" tabIndex={-1} aria-hidden="true">
         <ProductCover product={product} />
         <span className="absolute inset-x-0 bottom-0 bg-card/80 py-1 text-center text-xs font-semibold">
@@ -16,7 +30,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col gap-1 p-3">
+      <div className={`relative flex flex-1 flex-col gap-1 bg-card p-3 transition-transform duration-200 ${reveal}`}>
         <Link to={href} className="line-clamp-2 min-h-10 text-sm font-bold hover:underline">
           {product.name}
         </Link>
@@ -24,12 +38,16 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 
         <PriceBlock product={product} />
 
-        <Link
-          to={href}
-          className="mt-3 rounded-button border border-text py-2 text-center text-sm font-bold hover:border-accent"
-        >
-          View offers
-        </Link>
+        {/* Just below the panel, so the card's overflow-hidden clips it until the panel slides up. */}
+        <div className="absolute inset-x-0 top-full flex flex-col gap-2 bg-card px-3 pb-3">
+          <Link
+            to={href}
+            className="flex h-9 items-center justify-center rounded-button border border-text text-sm font-bold hover:border-accent"
+          >
+            View offers
+          </Link>
+          {offer && <AddToCartButton offer={offer} variant="primary" className="h-9 w-full py-0" />}
+        </div>
       </div>
     </article>
   );
@@ -67,7 +85,6 @@ export function ProductCardSkeleton() {
         <div className="h-4 w-4/5 bg-card-hover" />
         <div className="h-3 w-1/3 bg-card-hover" />
         <div className="mt-2 h-6 w-1/2 bg-card-hover" />
-        <div className="mt-3 h-9 w-full bg-card-hover" />
       </div>
     </div>
   );
