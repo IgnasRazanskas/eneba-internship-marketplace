@@ -24,9 +24,10 @@ export function ProductCard({ product }: { product: ProductSummary }) {
   const reveal = soldOut ? "" : "group-hover:-translate-y-23 group-focus-within:-translate-y-23";
 
   return (
-    <article className="group relative flex w-full flex-col overflow-hidden rounded-card border border-transparent bg-card transition-colors hover:border-border-strong">
-      <Link to={href} className="block" tabIndex={-1} aria-hidden="true">
+    <article className="group relative flex w-full flex-col overflow-hidden rounded-card bg-card">
+      <Link to={href} className="relative block" tabIndex={-1} aria-hidden="true">
         <ProductCover product={product} />
+        <CoverHoverShade />
       </Link>
 
       <div className={`relative flex flex-1 flex-col gap-1 bg-card p-3 transition-transform duration-200 ${reveal}`}>
@@ -107,9 +108,10 @@ export function ProductRowCard({ product }: { product: ProductSummary }) {
   const soldOut = offer === null || price === null; // TypeScript narrows both through this const
 
   return (
-    <article className="relative flex w-full gap-3 border border-transparent bg-card p-3 transition-colors hover:border-border-strong">
+    <article className="group relative flex w-full gap-3 bg-card p-3">
       <Link to={href} className="relative w-24 shrink-0 self-start" tabIndex={-1} aria-hidden="true">
         <ProductCover product={product} showName={false} />
+        <CoverHoverShade />
         <span className="absolute inset-x-0 bottom-0 bg-card/80 py-0.5 text-center text-xs font-semibold">
           {product.platform.label}
         </span>
@@ -160,5 +162,15 @@ function SoldOutLabel({ className = "" }: { className?: string }) {
       </span>
       Sold out
     </p>
+  );
+}
+
+/** Darkens the cover a little while the card (a `group`) is hovered, fading in and out. */
+export function CoverHoverShade() {
+  return (
+    <span
+      className="pointer-events-none absolute inset-0 bg-cover-hover opacity-0 transition-opacity group-hover:opacity-100"
+      aria-hidden="true"
+    />
   );
 }

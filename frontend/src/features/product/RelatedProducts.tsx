@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { fetchRelatedProducts, type ProductSummary } from "../../api/catalog";
 import { ProductCover } from "../../components/ProductCover";
 import { formatPrice } from "../../lib/money";
-import { ProductCard, ProductCardSkeleton } from "../store/ProductCard";
+import { CoverHoverShade, ProductCard, ProductCardSkeleton } from "../store/ProductCard";
 
 const gridClass = "grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4";
 
@@ -96,10 +96,11 @@ function RelatedRow({ product }: { product: ProductSummary }) {
   return (
     <Link
       to={`/product/${product.slug}`}
-      className="flex gap-3 border border-transparent bg-card p-2 transition-colors hover:border-border-strong"
+      className="group flex gap-3 bg-card p-2"
     >
-      <span className="w-20 shrink-0">
+      <span className="relative w-20 shrink-0">
         <ProductCover product={product} showName={false} />
+        <CoverHoverShade />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="line-clamp-2 text-sm font-bold">{product.name}</span>
