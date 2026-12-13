@@ -87,7 +87,9 @@ Migration 0007 seeds a public **test account** `test@example.com` / `keyhub-test
 - **Cart lives in localStorage** (works for guests; `features/cart/cart.ts`, `useSyncExternalStore`), offer ids and
   quantities only. The cart page and the header cart popover (`CartPopover.tsx`) price it with
   `POST /api/cart/quote` through the shared `useCartQuote()` (`quote.ts`) and start checkout with `useCheckout()`.
-  Checkout requires sign-in. Header popovers use `lib/usePopover.ts` (outside click, Escape, close on navigation).
+  Checkout requires sign-in. Header popovers use `lib/usePopover.ts` (outside click, Escape, close on navigation);
+  open search and cart darken the page with `components/PageOverlay.tsx`. `/cart` and `/checkout/*` use
+  `features/checkout/CheckoutLayout.tsx` (logo + checkout steps header, `checkout-*` color tokens), not the store layout.
 - **Order lifecycle** (`backend/internal/orders/lifecycle.go`, one transaction each): `CreatePendingOrder` prices
   from the DB, creates a pending order and reserves keys from `sellable_keys` with `FOR UPDATE SKIP LOCKED`
   (out of stock → `*OutOfStockError`, everything rolled back, 409 before any payment); `FinalizeOrder` (lock order
