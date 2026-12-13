@@ -24,6 +24,9 @@
   --color-popover: #4c1cb8;         /* dropdown panels (search suggestions) */
   --color-popover-hover: #3b1294;   /* highlighted dropdown row */
   --color-field: rgb(255 255 255 / 0.08); /* input backgrounds on purple */
+  --color-backdrop: #200b4e;        /* full-screen pages without the store header: sign in, register */
+  --color-form-panel: #4a1bb0;      /* the form box on those pages */
+  --color-form-field: #3b1294;      /* inputs inside the form box */
   --color-border: rgb(255 255 255 / 0.2);
   --color-border-strong: rgb(255 255 255 / 0.6);
 
