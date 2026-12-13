@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router";
 import { authPath, safeNextPath } from "./redirect";
 import { useCurrentUser, useLogin, useRegister } from "./useAuth";
 import { Spinner } from "../../components/Spinner";
+import { TEST_ACCOUNT } from "../../config";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
 const MIN_PASSWORD_LENGTH = 8; // the API's rule; checked here too so the browser can say so before submitting
@@ -160,7 +161,41 @@ function AuthForm({ mode }: { mode: Mode }) {
           )}
         </button>
       </form>
+
+      {mode === "login" && (
+        <TestAccountNote
+          onUse={() => {
+            setEmail(TEST_ACCOUNT.email);
+            setPassword(TEST_ACCOUNT.password);
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+/** The shared test account's details, and a button that fills them into the form. */
+function TestAccountNote({ onUse }: { onUse: () => void }) {
+  return (
+    <aside className="mt-6 border border-border p-4 text-sm" aria-label="Test account">
+      <p className="font-bold">Just looking around? Use the test account</p>
+      <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
+        <dt className="text-text-muted">Email</dt>
+        <dd className="font-mono select-all">{TEST_ACCOUNT.email}</dd>
+        <dt className="text-text-muted">Password</dt>
+        <dd className="font-mono select-all">{TEST_ACCOUNT.password}</dd>
+      </dl>
+      <p className="mt-2 text-xs text-text-muted">
+        Anyone can sign in with it, so other visitors may see its orders. Payments are in test mode.
+      </p>
+      <button
+        type="button"
+        onClick={onUse}
+        className="mt-3 rounded-button border border-text px-4 py-1.5 text-sm font-bold hover:border-accent"
+      >
+        Fill in test account
+      </button>
+    </aside>
   );
 }
 
