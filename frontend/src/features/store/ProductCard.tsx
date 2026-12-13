@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Frown } from "lucide-react";
 
 import type { ProductSummary } from "../../api/catalog";
 import { ProductCover } from "../../components/ProductCover";
@@ -10,19 +11,20 @@ import { AddToCartButton } from "../cart/AddToCart";
  * keyboard focus is inside the card) the info panel slides up over the cover and "View offers" and
  * "Add to cart" (one key of the cheapest offer) appear under it. On touch screens, which have no hover,
  * a tap on the card opens the product page, where the same buttons are.
+ * A sold-out product is tinted, says "Sold out" instead of a price and has no buttons to reveal.
  */
 export function ProductCard({ product }: { product: ProductSummary }) {
   const href = `/product/${product.slug}`;
   const offer = product.bestOffer;
+  const price = product.minPriceCents;
+  const soldOut = offer === null || price === null; // TypeScript narrows both through this const
 
   // How far the panel moves up = the height of the button area below it (h-9 buttons, gap-2, pb-3):
-  // two buttons 36 + 8 + 36 + 12 = 92px = translate-y-23; just "View offers" 36 + 12 = 48px = translate-y-12.
-  const reveal = offer
-    ? "group-hover:-translate-y-23 group-focus-within:-translate-y-23"
-    : "group-hover:-translate-y-12 group-focus-within:-translate-y-12";
+  // 36 + 8 + 36 + 12 = 92px = translate-y-23.
+  const reveal = soldOut ? "" : "group-hover:-translate-y-23 group-focus-within:-translate-y-23";
 
   return (
-    <article className="group flex w-full flex-col overflow-hidden rounded-card border border-transparent bg-card transition-colors hover:border-border-strong">
+    <article className="group relative flex w-full flex-col overflow-hidden rounded-card border border-transparent bg-card transition-colors hover:border-border-strong">
       <Link to={href} className="block" tabIndex={-1} aria-hidden="true">
         <ProductCover product={product} />
       </Link>
@@ -37,31 +39,38 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         </Link>
         <span className="text-xs font-bold text-region uppercase">{product.region.label}</span>
 
-        <PriceBlock product={product} />
+        {soldOut ? (
+          <p className="mt-3 flex items-center gap-2 font-semibold">
+            <span className="flex size-7 items-center justify-center rounded-md border-2 border-text">
+              <Frown className="size-5" aria-hidden="true" />
+            </span>
+            Sold out
+          </p>
+        ) : (
+          <>
+            <PriceBlock price={price} oldPrice={product.minOldPriceCents} />
 
-        {/* Just below the panel, so the card's overflow-hidden clips it until the panel slides up. */}
-        <div className="absolute inset-x-0 top-full flex flex-col gap-2 bg-card px-3 pb-3">
-          <Link
-            to={href}
-            className="flex h-9 items-center justify-center rounded-button border border-text text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
-          >
-            View offers
-          </Link>
-          {offer && <AddToCartButton offer={offer} variant="primary" className="h-9 w-full py-0" />}
-        </div>
+            {/* Just below the panel, so the card's overflow-hidden clips it until the panel slides up. */}
+            <div className="absolute inset-x-0 top-full flex flex-col gap-2 bg-card px-3 pb-3">
+              <Link
+                to={href}
+                className="flex h-9 items-center justify-center rounded-button border border-text text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
+              >
+                View offers
+              </Link>
+              <AddToCartButton offer={offer} variant="primary" className="h-9 w-full py-0" />
+            </div>
+          </>
+        )}
       </div>
+
+      {/* Sold out: the whole card is tinted with the page color. Clicks pass through to the links. */}
+      {soldOut && <span className="pointer-events-none absolute inset-0 bg-page/45" aria-hidden="true" />}
     </article>
   );
 }
 
-function PriceBlock({ product }: { product: ProductSummary }) {
-  const price = product.minPriceCents;
-  const oldPrice = product.minOldPriceCents;
-
-  if (price === null) {
-    return <p className="mt-2 text-sm font-semibold text-text-subtle">Out of stock</p>;
-  }
-
+function PriceBlock({ price, oldPrice }: { price: number; oldPrice: number | null }) {
   return (
     <div className="mt-2">
       <p className="flex items-center gap-2 text-xs text-text-muted">
