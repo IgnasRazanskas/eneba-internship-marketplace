@@ -10,6 +10,7 @@ import (
 type sqlFilter struct {
 	conditions []string
 	args       []any
+	rank       string // ORDER BY expression for the "relevance" sort; "" when there is no search query
 }
 
 // arg stores a value and returns its placeholder ("$1", "$2", ...).
@@ -41,6 +42,11 @@ const (
 // Pass "" to apply every filter.
 func buildFilter(p ListParams, skipDimension string) *sqlFilter {
 	f := &sqlFilter{}
+
+	// The search query narrows every facet too, so it is never skipped.
+	if p.Query != "" {
+		f.rank = addSearch(f, p.Query)
+	}
 
 	if len(p.Platforms) > 0 && skipDimension != dimPlatform {
 		f.conditions = append(f.conditions, "platform = ANY("+f.arg(p.Platforms)+")")

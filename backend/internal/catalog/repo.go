@@ -54,10 +54,16 @@ func (r *Repo) ListProducts(ctx context.Context, p ListParams) ([]ProductSummary
 		return nil, 0, fmt.Errorf("count products: %w", err)
 	}
 
+	orderBy := sortSQL[p.Sort]
+	if p.Sort == relevanceSort {
+		// parseListParams only picks relevance when there is a query, so f.rank is set.
+		orderBy = f.rank + ", units_sold DESC, id"
+	}
+
 	limit := f.arg(p.PageSize)
 	offset := f.arg((p.Page - 1) * p.PageSize)
 	listSQL := "SELECT " + summaryColumns + " FROM product_listing" + f.where() +
-		" ORDER BY " + sortSQL[p.Sort] +
+		" ORDER BY " + orderBy +
 		" LIMIT " + limit + " OFFSET " + offset
 
 	rows, err := r.db.Query(ctx, listSQL, f.args...)

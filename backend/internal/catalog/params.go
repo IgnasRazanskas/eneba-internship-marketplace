@@ -11,7 +11,11 @@ const (
 	defaultPageSize = 24
 	maxPageSize     = 60
 	defaultSort     = "popular"
+	relevanceSort   = "relevance" // only offered (and the default) when searching
 )
+
+// relevanceOption is listed before the other sorts when there is a search query.
+var relevanceOption = Option{Value: relevanceSort, Label: "Relevance"}
 
 // sortOptions are the sorts the API accepts, in the order the UI shows them.
 var sortOptions = []Option{
@@ -23,6 +27,7 @@ var sortOptions = []Option{
 }
 
 // sortSQL maps each sort value to a fixed ORDER BY clause, so user input never reaches the SQL text.
+// "relevance" isn't here: its ORDER BY depends on the query (see searchRank in search.go).
 // "id" is the final tie-breaker so pagination is stable. Out-of-stock products (NULL price) go last.
 var sortSQL = map[string]string{
 	"popular":    "units_sold DESC, id",
@@ -34,6 +39,7 @@ var sortSQL = map[string]string{
 
 // ListParams are the validated query parameters of GET /api/products.
 type ListParams struct {
+	Query         string   // normalized search text; "" = no search
 	Platforms     []string // empty = no filter
 	Regions       []string
 	Types         []string
@@ -45,7 +51,7 @@ type ListParams struct {
 }
 
 // parseListParams reads and validates the query string, e.g.
-// ?platform=steam,xbox&region=europe&type=game&minPrice=500&maxPrice=3000&sort=price_asc&page=2&pageSize=24
+// ?q=elden&platform=steam,xbox&region=europe&type=game&minPrice=500&maxPrice=3000&sort=price_asc&page=2&pageSize=24
 // Multi-value filters are comma-separated. Prices are in cents.
 func parseListParams(q url.Values) (ListParams, error) {
 	p := ListParams{
@@ -55,6 +61,12 @@ func parseListParams(q url.Values) (ListParams, error) {
 	}
 
 	var err error
+	if p.Query, err = normalizeQuery(q.Get("q")); err != nil {
+		return p, err
+	}
+	if p.Query != "" {
+		p.Sort = relevanceSort // search results default to best match first
+	}
 	if p.Platforms, err = parseOptionList(q.Get("platform"), platforms, "platform"); err != nil {
 		return p, err
 	}
@@ -71,10 +83,13 @@ func parseListParams(q url.Values) (ListParams, error) {
 		return p, err
 	}
 
-	if s := q.Get("sort"); s != "" {
-		if _, ok := sortSQL[s]; !ok {
-			return p, fmt.Errorf("unknown sort %q", s)
-		}
+	switch s := q.Get("sort"); {
+	case s == "" || s == relevanceSort:
+		// Keep the default: relevance when searching, popular otherwise. Asking for relevance without a
+		// query isn't an error (nothing to be relevant to); the response's "sort" says which sort was used.
+	case sortSQL[s] == "":
+		return p, fmt.Errorf("unknown sort %q", s)
+	default:
 		p.Sort = s
 	}
 	if s := q.Get("page"); s != "" {
@@ -93,6 +108,14 @@ func parseListParams(q url.Values) (ListParams, error) {
 	}
 
 	return p, nil
+}
+
+// sortOptionsFor lists the sorts the UI should offer: "Relevance" comes first when searching.
+func sortOptionsFor(p ListParams) []Option {
+	if p.Query == "" {
+		return sortOptions
+	}
+	return append([]Option{relevanceOption}, sortOptions...)
 }
 
 // parseOptionList splits "a,b" and checks every value is allowed. Empty input means "no filter".

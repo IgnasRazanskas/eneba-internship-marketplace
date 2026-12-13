@@ -1,5 +1,5 @@
-// Package catalog serves the product catalog: the store listing (filters, sort, pagination)
-// and single product pages with their seller offers.
+// Package catalog serves the product catalog: the store listing (filters, sort, pagination, search),
+// the header search suggestions, and single product pages with their seller offers.
 package catalog
 
 // Option is a machine value plus the human label the UI shows, e.g. {"steam", "Steam"}.

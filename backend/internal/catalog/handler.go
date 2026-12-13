@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"net/http"
+	"unicode/utf8"
 
 	"marketplace/internal/httpx"
 )
@@ -20,6 +21,7 @@ func NewHandler(repo *Repo) *Handler {
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/products", h.listProducts)
 	mux.HandleFunc("GET /api/products/{slug}", h.getProduct)
+	mux.HandleFunc("GET /api/search/suggest", h.suggest)
 }
 
 type listResponse struct {
@@ -33,7 +35,7 @@ type listResponse struct {
 	Facets      Facets           `json:"facets"`
 }
 
-// GET /api/products?platform=&region=&type=&minPrice=&maxPrice=&sort=&page=&pageSize=
+// GET /api/products?q=&platform=&region=&type=&minPrice=&maxPrice=&sort=&page=&pageSize=
 func (h *Handler) listProducts(w http.ResponseWriter, r *http.Request) {
 	params, err := parseListParams(r.URL.Query())
 	if err != nil {
@@ -59,9 +61,43 @@ func (h *Handler) listProducts(w http.ResponseWriter, r *http.Request) {
 		Total:       total,
 		TotalPages:  (total + params.PageSize - 1) / params.PageSize, // integer ceiling division
 		Sort:        params.Sort,
-		SortOptions: sortOptions,
+		SortOptions: sortOptionsFor(params),
 		Facets:      facets,
 	})
+}
+
+const (
+	suggestLimit     = 6
+	suggestMinLength = 2 // characters; a single letter matches nearly everything
+)
+
+type suggestResponse struct {
+	Query string           `json:"query"` // the normalized query these results are for
+	Items []ProductSummary `json:"items"` // best matches first, at most suggestLimit
+	Total int              `json:"total"` // all matches, for "See all N results"
+}
+
+// GET /api/search/suggest?q= — the header search dropdown.
+// Same matching and ranking as GET /api/products?q=, just the first few results.
+func (h *Handler) suggest(w http.ResponseWriter, r *http.Request) {
+	query, err := normalizeQuery(r.URL.Query().Get("q"))
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if utf8.RuneCountInString(query) < suggestMinLength {
+		httpx.WriteJSON(w, http.StatusOK, suggestResponse{Query: query, Items: []ProductSummary{}})
+		return
+	}
+
+	params := ListParams{Query: query, Sort: relevanceSort, Page: 1, PageSize: suggestLimit}
+	items, total, err := h.repo.ListProducts(r.Context(), params)
+	if err != nil {
+		httpx.InternalError(w, r, err)
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, suggestResponse{Query: query, Items: items, Total: total})
 }
 
 // GET /api/products/{slug}
