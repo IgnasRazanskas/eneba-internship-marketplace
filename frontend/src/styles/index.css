@@ -56,6 +56,15 @@
   --spacing-header: 64px;           /* height of the top header row */
 }
 
+/* Hides the scrollbar of a sideways-scrolling row (homepage carousels); it still scrolls by swipe,
+   trackpad, keyboard focus and the row's arrow buttons. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;

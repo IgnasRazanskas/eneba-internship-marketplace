@@ -1,6 +1,7 @@
-import { Navigate, Route, Routes } from "react-router";
+import { Route, Routes } from "react-router";
 
-import { Layout } from "./components/layout/Layout";
+import { Layout, PageContainer } from "./components/layout/Layout";
+import { HomePage } from "./features/home/HomePage";
 import { StorePage } from "./features/store/StorePage";
 import { ProductPage } from "./features/product/ProductPage";
 import { AuthLayout } from "./features/auth/AuthLayout";
@@ -17,23 +18,26 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        {/* The block-based homepage arrives in a later phase; until then "/" opens the store. */}
-        <Route index element={<Navigate to="/store" replace />} />
-        <Route path="store" element={<StorePage />} />
-        <Route path="product/:slug" element={<ProductPage />} />
-        {/* Open to guests: the cart lives in the browser; checking out asks them to sign in. */}
-        <Route path="cart" element={<CartPage />} />
+        {/* Full width: the homepage draws its own edge-to-edge section bands. */}
+        <Route index element={<HomePage />} />
 
-        {/* Signed-in users only: guests are sent to /login?next=<this page>. */}
-        <Route element={<RequireAuth />}>
-          <Route path="orders" element={<OrdersPage />} />
-          <Route path="orders/:id" element={<OrderPage />} />
-          {/* Stripe's payment page sends the buyer back to one of these. */}
-          <Route path="checkout/success" element={<CheckoutSuccessPage />} />
-          <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
+        <Route element={<PageContainer />}>
+          <Route path="store" element={<StorePage />} />
+          <Route path="product/:slug" element={<ProductPage />} />
+          {/* Open to guests: the cart lives in the browser; checking out asks them to sign in. */}
+          <Route path="cart" element={<CartPage />} />
+
+          {/* Signed-in users only: guests are sent to /login?next=<this page>. */}
+          <Route element={<RequireAuth />}>
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="orders/:id" element={<OrderPage />} />
+            {/* Stripe's payment page sends the buyer back to one of these. */}
+            <Route path="checkout/success" element={<CheckoutSuccessPage />} />
+            <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
+          </Route>
+
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
-
-        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Sign-in pages have their own minimal layout, like Eneba's. */}
