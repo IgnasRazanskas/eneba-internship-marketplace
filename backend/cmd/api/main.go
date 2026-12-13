@@ -19,6 +19,8 @@ import (
 	"marketplace/internal/config"
 	"marketplace/internal/database"
 	"marketplace/internal/httpx"
+	"marketplace/internal/orders"
+	"marketplace/internal/stripe"
 	"marketplace/migrations"
 )
 
@@ -57,6 +59,14 @@ func run() error {
 	// Session cookies are Secure (HTTPS only) in production; the local dev server is plain HTTP.
 	sessions := auth.NewSessions(cfg.JWTSecret, cfg.IsProduction())
 	auth.NewHandler(auth.NewRepo(pool), sessions).Register(mux)
+
+	// Without a Stripe key (allowed only in development) checkout answers 503; the rest of the shop works.
+	var payments *stripe.Client
+	if cfg.StripeSecretKey != "" {
+		payments = stripe.NewClient(cfg.StripeSecretKey)
+	}
+	orders.NewHandler(orders.NewRepo(pool), sessions, payments, cfg.StripeWebhookSecret, cfg.SiteURL).Register(mux)
+
 	// Any other /api path gets a JSON 404 instead of Go's plain-text one.
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not found")
