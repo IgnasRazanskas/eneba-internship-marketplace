@@ -28,6 +28,8 @@
   --color-card-hover: #2a1166;
   --color-panel: #5a2bd3;           /* raised panel on the page, e.g. the product page price box */
   --color-surface: #5825cc;         /* store filter boxes, order list rows, the order page's boxes */
+  --color-filter-field: #4a1bb4;    /* price inputs in the store filters */
+  --color-filter-field-border: #3b1495;
   /* Product page boxes (offer rows, description tabs, other information): black over the page purple turns
      #4618ac into #311178; offer rows lighten to #351183 on hover. */
   --color-offer: rgb(0 0 0 / 0.3);

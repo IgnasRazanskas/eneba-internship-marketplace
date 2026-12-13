@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronUp } from "lucide-react";
 
 import type { FacetValue, Facets, Option } from "../../api/catalog";
@@ -12,7 +12,7 @@ import type { ListParam, StoreParams } from "./useStoreParams";
 type Variant = "sidebar" | "drawer";
 
 const panelClass: Record<Variant, string> = {
-  sidebar: "rounded-card bg-surface p-4",
+  sidebar: "bg-surface px-5 py-5",
   drawer: "border-b border-border px-5 py-4",
 };
 
@@ -26,7 +26,8 @@ type Props = {
 export function FilterSidebar({ facets, params, variant = "sidebar", className = "" }: Props) {
   const panel = panelClass[variant];
   return (
-    <aside className={`flex flex-col ${variant === "sidebar" ? "gap-4" : ""} ${className}`} aria-label="Filters">
+    // In the sidebar the groups form one box, split by thin lines of the page color (a 2px gap).
+    <aside className={`flex flex-col ${variant === "sidebar" ? "gap-0.5" : ""} ${className}`} aria-label="Filters">
       <PriceFilter
         // Re-mount (and so reset the inputs) whenever the URL's price range changes, e.g. on "Clear filters".
         key={`${params.minPriceCents}-${params.maxPriceCents}`}
@@ -161,7 +162,7 @@ export function FacetOptions({ param, values, params }: { param: ListParam; valu
           <label className="flex cursor-pointer items-center gap-3 font-semibold">
             <Checkbox checked={selected.includes(v.value)} onChange={() => params.toggle(param, v.value)} />
             <span className="flex-1">{v.label}</span>
-            <span className="text-sm font-bold">{v.count}</span>
+            <span className="text-sm font-semibold text-text-muted">{v.count}</span>
           </label>
         </li>
       ))}
@@ -211,48 +212,65 @@ function PriceFilter({ minCents, maxCents, onApply, panel }: PriceFilterProps) {
 }
 
 /**
- * Min and max price. Users type euros; the URL and API use cents. Applied on Enter or the button.
+ * Min and max price, like Eneba's: two fields and no button. Users type euros; the URL and API use cents.
+ * The range is applied on Enter, or when focus leaves the two fields (not when it moves from Min to Max,
+ * which would apply half a range and reset the form under the user's cursor).
  * Give it a key that changes with the price range, so the inputs reset when the URL's range changes.
  */
 export function PriceForm({ minCents, maxCents, onApply }: Omit<PriceFilterProps, "panel">) {
   const [min, setMin] = useState(minCents === null ? "" : centsToEuros(minCents));
   const [max, setMax] = useState(maxCents === null ? "" : centsToEuros(maxCents));
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    onApply(eurosToCents(min), eurosToCents(max));
+  function apply() {
+    const nextMin = eurosToCents(min);
+    const nextMax = eurosToCents(max);
+    if (nextMin !== minCents || nextMax !== maxCents) onApply(nextMin, nextMax);
+  }
+
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      apply();
+    }
   }
 
   const inputClass =
-    "h-9 w-full rounded-field border border-border bg-field px-2 text-sm focus:border-text focus:outline-none";
+    "h-10 w-full rounded-field border border-filter-field-border bg-filter-field px-3 text-sm font-semibold " +
+    "placeholder:text-text-subtle focus:border-text focus:outline-none";
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <input
-          className={inputClass}
-          inputMode="decimal"
-          placeholder="Min"
-          aria-label="Minimum price in euros"
-          value={min}
-          onChange={(e) => setMin(e.target.value)}
-        />
-        <span className="text-text-subtle">–</span>
-        <input
-          className={inputClass}
-          inputMode="decimal"
-          placeholder="Max"
-          aria-label="Maximum price in euros"
-          value={max}
-          onChange={(e) => setMax(e.target.value)}
-        />
-      </div>
-      <button
-        type="submit"
-        className="h-9 rounded-button border border-border-strong text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
-      >
-        Apply
-      </button>
-    </form>
+    <div
+      role="group"
+      aria-label="Price range in euros"
+      className="flex items-center gap-3"
+      // Focus left both fields (relatedTarget is where it went; null when it left the page area).
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) apply();
+      }}
+    >
+      <input
+        className={inputClass}
+        inputMode="decimal"
+        enterKeyHint="done"
+        placeholder="Min"
+        aria-label="Minimum price in euros"
+        value={min}
+        onChange={(e) => setMin(e.target.value)}
+        onKeyDown={handleKeyDown}
+      />
+      <span className="font-bold" aria-hidden="true">
+        -
+      </span>
+      <input
+        className={inputClass}
+        inputMode="decimal"
+        enterKeyHint="done"
+        placeholder="Max"
+        aria-label="Maximum price in euros"
+        value={max}
+        onChange={(e) => setMax(e.target.value)}
+        onKeyDown={handleKeyDown}
+      />
+    </div>
   );
 }
