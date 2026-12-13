@@ -22,12 +22,12 @@ export function OrdersPage() {
 
       {orders.isPending ? (
         <div className="mt-6 flex animate-pulse flex-col gap-3" aria-busy="true" aria-label="Loading your orders">
-          <div className="h-28 bg-card" />
-          <div className="h-28 bg-card" />
-          <div className="h-28 bg-card" />
+          <div className="h-28 bg-surface" />
+          <div className="h-28 bg-surface" />
+          <div className="h-28 bg-surface" />
         </div>
       ) : orders.isError ? (
-        <div className="mt-6 bg-card p-8 text-center">
+        <div className="mt-6 bg-surface p-8 text-center">
           <p className="font-semibold">Couldn't load your orders: {orders.error.message}</p>
           <button
             type="button"
@@ -38,7 +38,7 @@ export function OrdersPage() {
           </button>
         </div>
       ) : orders.data.items.length === 0 ? (
-        <div className="mt-6 bg-card px-6 py-16 text-center">
+        <div className="mt-6 bg-surface px-6 py-16 text-center">
           <p className="text-lg font-bold">No orders yet</p>
           <p className="mt-1 text-text-muted">Keys you buy will appear here.</p>
           <Link
@@ -71,7 +71,7 @@ function OrderRow({ order }: { order: Order }) {
   return (
     <Link
       to={`/orders/${order.id}`}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 border border-transparent bg-card p-4 hover:border-border-strong"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 border border-transparent bg-surface p-4 hover:border-border-strong"
     >
       <div className="flex shrink-0 gap-1.5" aria-hidden="true">
         {order.items.slice(0, PREVIEW_COVERS).map((item) => (

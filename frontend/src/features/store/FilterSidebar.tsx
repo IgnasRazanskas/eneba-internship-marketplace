@@ -28,7 +28,7 @@ export function FilterSidebar({ facets, params }: Props) {
 
 function FilterPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-card bg-card p-4">
+    <section className="rounded-card bg-surface p-4">
       <h2 className="mb-3 text-sm font-bold">{title}</h2>
       {children}
     </section>

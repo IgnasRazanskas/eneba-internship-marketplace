@@ -1,38 +1,22 @@
-import { useEffect } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 
-import { ApiError } from "../../api/client";
-import { quoteCart, startCheckout, type CartItem, type CartLine, type CartQuote } from "../../api/orders";
+import type { CartItem, CartLine, CartQuote } from "../../api/orders";
 import { ProductCover } from "../../components/ProductCover";
-import { Spinner } from "../../components/Spinner";
 import { discountPercent, formatPrice } from "../../lib/money";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { authPath } from "../auth/redirect";
 import { useCurrentUser } from "../auth/useAuth";
 import { CheckoutSteps } from "../checkout/CheckoutSteps";
-import { MAX_QUANTITY, removeFromCart, setCartQuantity, useCart } from "./cart";
+import { removeFromCart } from "./cart";
+import { CheckoutOverlay, QuantityStepper } from "./CartControls";
 import { CartIcon, InfoIcon, TrashIcon } from "./icons";
+import { orderedLines, stockProblem, summarize, useCartQuote } from "./quote";
+import { useCheckout } from "./useCheckout";
 
 /** /cart: the cart with current prices and stock, and the way into checkout. */
 export function CartPage() {
   useDocumentTitle("Cart");
-  const items = useCart();
-
-  const quote = useQuery({
-    queryKey: ["cart-quote", items],
-    queryFn: ({ signal }) => quoteCart(items, signal),
-    enabled: items.length > 0,
-    // Keep the lines on screen while a quantity change is being re-priced.
-    placeholderData: keepPreviousData,
-    staleTime: 10_000, // stock can change; re-check soon
-  });
-
-  // Offers that no longer exist can't be bought: take them out of the cart.
-  const unavailable = quote.data?.unavailableOfferIds;
-  useEffect(() => {
-    if (unavailable && unavailable.length > 0) removeFromCart(...unavailable);
-  }, [unavailable]);
+  const { items, quote } = useCartQuote();
 
   if (items.length === 0) {
     return <EmptyCart />;
@@ -80,25 +64,8 @@ export function CartPage() {
   );
 }
 
-/** The quoted lines in cart order, with the cart's current quantities (the quote may lag a moment behind). */
-function orderedLines(items: CartItem[], quote: CartQuote): CartLine[] {
-  const byOffer = new Map(quote.lines.map((line) => [line.offerId, line]));
-  return items.flatMap((item) => {
-    const line = byOffer.get(item.offerId);
-    return line ? [{ ...line, quantity: item.quantity, lineTotalCents: line.unitPriceCents * item.quantity }] : [];
-  });
-}
-
-/** What stops a line from being bought, if anything. */
-function stockProblem(line: CartLine): string | null {
-  if (line.stock === 0) return "Out of stock. Remove it to continue.";
-  if (line.quantity > line.stock) return `Only ${line.stock} left. Lower the quantity to continue.`;
-  return null;
-}
-
 function CartLineRow({ line }: { line: CartLine }) {
   const problem = stockProblem(line);
-  const maxQuantity = Math.max(1, Math.min(line.stock, MAX_QUANTITY));
   const productPath = `/product/${line.product.slug}`;
 
   return (
@@ -132,7 +99,7 @@ function CartLineRow({ line }: { line: CartLine }) {
 
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-text-muted">Digital key</p>
-          <QuantityStepper line={line} max={maxQuantity} />
+          <QuantityStepper line={line} />
           <div className="text-right">
             {line.oldPriceCents !== null && (
               <p className="text-xs font-semibold">
@@ -151,35 +118,6 @@ function CartLineRow({ line }: { line: CartLine }) {
         )}
       </div>
     </article>
-  );
-}
-
-function QuantityStepper({ line, max }: { line: CartLine; max: number }) {
-  const name = line.product.name;
-  return (
-    <div className="flex items-center gap-1" role="group" aria-label={`Quantity of ${name}`}>
-      <button
-        type="button"
-        onClick={() => setCartQuantity(line.offerId, line.quantity - 1)}
-        disabled={line.quantity <= 1}
-        aria-label="One less"
-        className="size-8 text-lg font-bold hover:text-accent disabled:text-text-subtle"
-      >
-        −
-      </button>
-      <span className="w-6 text-center font-bold" aria-live="polite">
-        {line.quantity}
-      </span>
-      <button
-        type="button"
-        onClick={() => setCartQuantity(line.offerId, line.quantity + 1)}
-        disabled={line.quantity >= max}
-        aria-label="One more"
-        className="size-8 text-lg font-bold hover:text-accent disabled:text-text-subtle"
-      >
-        +
-      </button>
-    </div>
   );
 }
 
@@ -225,36 +163,8 @@ function DeliveryBox() {
 }
 
 function SummaryBox({ items, quote, updating }: { items: CartItem[]; quote: CartQuote; updating: boolean }) {
-  const { data: user } = useCurrentUser();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  const checkout = useMutation({
-    mutationFn: () => startCheckout(items),
-    // Leave for Stripe's payment page. The overlay below stays up while the browser navigates.
-    onSuccess: ({ checkoutUrl }) => window.location.assign(checkoutUrl),
-    onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) {
-        queryClient.invalidateQueries({ queryKey: ["cart-quote"] }); // show the new stock
-      }
-      if (error instanceof ApiError && error.status === 401) {
-        queryClient.invalidateQueries({ queryKey: ["auth", "me"] }); // the session ended meanwhile
-      }
-    },
-  });
-
-  const lines = orderedLines(items, quote);
-  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const totalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
-  const blocked = lines.some((line) => stockProblem(line) !== null);
-
-  function handleCheckout() {
-    if (!user) {
-      navigate(authPath("/login", "/cart"));
-      return;
-    }
-    checkout.mutate();
-  }
+  const checkout = useCheckout(items);
+  const { itemCount, totalCents, blocked } = summarize(orderedLines(items, quote));
 
   return (
     <section className="bg-card" aria-labelledby="summary-heading">
@@ -264,13 +174,13 @@ function SummaryBox({ items, quote, updating }: { items: CartItem[]; quote: Cart
         </h2>
         <button
           type="button"
-          onClick={handleCheckout}
+          onClick={checkout.start}
           disabled={blocked || updating || checkout.isPending}
           className="mt-4 w-full rounded-button bg-accent py-3 font-bold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {user ? "Proceed to payment" : "Sign in to check out"}
+          {checkout.signedIn ? "Proceed to payment" : "Sign in to check out"}
         </button>
-        {checkout.isError && (
+        {checkout.error && (
           <p role="alert" className="mt-3 rounded-field border border-danger/60 bg-danger/15 px-3 py-2 text-sm font-semibold">
             {checkout.error.message}
           </p>
@@ -296,17 +206,8 @@ function SummaryBox({ items, quote, updating }: { items: CartItem[]; quote: Cart
         </span>
       </p>
 
-      {(checkout.isPending || checkout.isSuccess) && <RedirectingOverlay />}
+      {checkout.redirecting && <CheckoutOverlay />}
     </section>
-  );
-}
-
-/** Full-screen "please wait" while the order is created and the browser moves to Stripe (Eneba shows the same). */
-function RedirectingOverlay() {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-page/95">
-      <Spinner label="Taking you to the secure payment page…" showLabel className="size-16" />
-    </div>
   );
 }
 

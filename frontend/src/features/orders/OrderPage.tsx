@@ -36,15 +36,15 @@ export function OrderPage() {
   if (order.isPending) {
     return (
       <div className="animate-pulse" aria-busy="true" aria-label="Loading order">
-        <div className="h-8 w-64 bg-card" />
-        <div className="mt-6 h-40 bg-card" />
-        <div className="mt-3 h-40 bg-card" />
+        <div className="h-8 w-64 bg-surface" />
+        <div className="mt-6 h-40 bg-surface" />
+        <div className="mt-3 h-40 bg-surface" />
       </div>
     );
   }
   if (order.isError) {
     return (
-      <div className="bg-card p-8 text-center">
+      <div className="bg-surface p-8 text-center">
         <p className="font-semibold">Couldn't load this order: {order.error.message}</p>
         <button
           type="button"
@@ -180,7 +180,7 @@ function Notice({
   children: ReactNode;
 }) {
   return (
-    <section className={`border-l-4 bg-card p-5 ${noticeTone[tone]}`} role="status">
+    <section className={`border-l-4 bg-surface p-5 ${noticeTone[tone]}`} role="status">
       <h2 className="font-extrabold">{title}</h2>
       <div className="mt-1 text-sm text-text-muted">{children}</div>
     </section>
@@ -192,7 +192,7 @@ function OrderItemCard({ item, paid }: { item: OrderItem; paid: boolean }) {
   const keys = item.keys ?? [];
 
   return (
-    <article className="bg-card p-4">
+    <article className="bg-surface p-4">
       <div className="flex gap-4">
         <Link to={productPath} className="w-16 shrink-0" tabIndex={-1} aria-hidden="true">
           <ProductCover product={item.product} showName={false} />

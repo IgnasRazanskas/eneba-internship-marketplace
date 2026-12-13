@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import type { User } from "../../api/auth";
 import { authPath } from "./redirect";
 import { useCurrentUser, useLogout } from "./useAuth";
 import { hashToHue } from "../../lib/hashHue";
+import { usePopover } from "../../lib/usePopover";
 
 /** The account corner of the header: "Sign in" for guests, an avatar with a dropdown for signed-in users. */
 export function UserMenu() {
@@ -18,18 +19,18 @@ export function UserMenu() {
 
   if (!user) {
     const here = location.pathname + location.search;
+    // "👤 Sign in | Register", like Eneba. On phones only the icon (sign in) shows, so the search box keeps
+    // its room; screen readers always get the text, and the sign-in page links to registration.
     return (
-      <div className="flex shrink-0 items-center gap-4">
-        <Link to={authPath("/login", here)} className="flex items-center gap-2 text-sm font-semibold hover:text-accent">
+      <div className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+        <Link to={authPath("/login", here)} className="flex items-center gap-2 hover:text-accent">
           <PersonIcon />
-          {/* On narrow screens only the icon shows; screen readers always get the text. */}
           <span className="sr-only sm:not-sr-only">Sign in</span>
         </Link>
-        {/* Hidden on phones, where the search box needs the room; the sign-in page links to registration. */}
-        <Link
-          to={authPath("/register", here)}
-          className="hidden rounded-button bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover sm:block"
-        >
+        <span className="hidden text-text-subtle sm:inline" aria-hidden="true">
+          |
+        </span>
+        <Link to={authPath("/register", here)} className="hidden hover:text-accent sm:inline">
           Register
         </Link>
       </div>
@@ -40,39 +41,10 @@ export function UserMenu() {
 }
 
 function AccountDropdown({ user }: { user: User }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const { open, setOpen, containerRef, buttonRef } = usePopover();
   const menuId = useId();
-  const location = useLocation();
   const navigate = useNavigate();
   const logout = useLogout();
-
-  // Close when a link inside took the user to another page.
-  useEffect(() => {
-    setOpen(false);
-  }, [location.pathname, location.search]);
-
-  // Close on a click outside the menu or on Escape (which also returns focus to the avatar button).
-  useEffect(() => {
-    if (!open) return;
-
-    function onPointerDown(e: PointerEvent) {
-      if (!containerRef.current?.contains(e.target as Node)) setOpen(false);
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
 
   function handleSignOut() {
     logout.mutate(undefined, {

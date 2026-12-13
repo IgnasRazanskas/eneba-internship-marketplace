@@ -58,7 +58,9 @@ type OfferRowProps = {
 function OfferRow({ offer, isBest = false, priceAboveBest = 0 }: OfferRowProps) {
   return (
     <article
-      className={`flex flex-wrap items-center gap-x-6 gap-y-3 bg-card px-5 py-5 ${isBest ? "border border-accent" : ""}`}
+      className={`flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 ${
+        isBest ? "border border-accent bg-card" : "bg-offer transition-colors hover:bg-offer-hover"
+      }`}
     >
       <SellerInfo seller={offer.seller} />
 

@@ -17,10 +17,16 @@
   --color-page: #4618ac;            /* page background */
   --color-page-alt: #351084;        /* alternating darker section band */
   --color-header: #4618ac;          /* header background */
-  --color-divider: rgb(0 0 0 / 0.25); /* line between header rows (categories bar) */
+  --color-nav: #341281;             /* category bar under the header */
+  --color-divider: rgb(0 0 0 / 0.25); /* line between dropdown rows */
+  --color-overlay: rgb(0 0 0 / 0.6); /* darkens the page behind the open search */
   --color-card: #1f0a4d;            /* product cards, panels */
   --color-card-hover: #2a1166;
   --color-panel: #5a2bd3;           /* raised panel on the page, e.g. the product page price box */
+  --color-surface: #5825cc;         /* store filter boxes, order list rows, the order page's boxes */
+  /* Other offers on the product page: black over the page purple turns #4618ac into #311178 (hover #351183). */
+  --color-offer: rgb(0 0 0 / 0.3);
+  --color-offer-hover: rgb(0 0 0 / 0.24);
   --color-popover: #4c1cb8;         /* dropdown panels (search suggestions) */
   --color-popover-hover: #3b1294;   /* highlighted dropdown row */
   --color-field: rgb(255 255 255 / 0.08); /* input backgrounds on purple */
@@ -78,5 +84,13 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* Tailwind's reset gives buttons the arrow cursor; everything clickable shows the hand instead. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"],
+  summary {
+    cursor: pointer;
   }
 }

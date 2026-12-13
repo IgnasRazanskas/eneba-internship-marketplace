@@ -82,7 +82,9 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
 - **Money is integer cents** everywhere (DB, Go `int64`, JSON). Format only in the UI.
 - **Server never trusts client prices**: checkout receives offer IDs + quantities; the server computes the total.
 - **Cart lives in localStorage** (works for guests; `features/cart/cart.ts`, `useSyncExternalStore`), offer ids and
-  quantities only. The cart page prices it with `POST /api/cart/quote`. Checkout requires sign-in.
+  quantities only. The cart page and the header cart popover (`CartPopover.tsx`) price it with
+  `POST /api/cart/quote` through the shared `useCartQuote()` (`quote.ts`) and start checkout with `useCheckout()`.
+  Checkout requires sign-in. Header popovers use `lib/usePopover.ts` (outside click, Escape, close on navigation).
 - **Order lifecycle** (`backend/internal/orders/lifecycle.go`, one transaction each): `CreatePendingOrder` prices
   from the DB, creates a pending order and reserves keys from `sellable_keys` with `FOR UPDATE SKIP LOCKED`
   (out of stock → `*OutOfStockError`, everything rolled back, 409 before any payment); `FinalizeOrder` (lock order
@@ -104,6 +106,8 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
   threshold is a session setting (default 0.6 is too strict) that a connection pooler can lose; at this catalog
   size Postgres scans anyway. `GET /api/search/suggest?q=` returns the top 6 for the header dropdown;
   `GET /api/products` accepts `q` and then defaults to `sort=relevance`. The search results page is `/store?q=`.
+  The header search opens on focus over a darkened page; recent searches live in localStorage
+  (`features/search/searchHistory.ts`) and are marked with a clock icon (icons from `lucide-react`).
 - **Auth** (`backend/internal/auth`): protected endpoints are registered as
   `mux.HandleFunc("GET /api/orders", sessions.RequireUser(h.list))` and read the user with `auth.UserID(r.Context())`;
   pass the `*auth.Sessions` built in `main.go` into the feature's handler. `GET /api/auth/me` answers
