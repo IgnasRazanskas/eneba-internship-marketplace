@@ -23,6 +23,7 @@ var sortOptions = []Option{
 	{Value: "price_asc", Label: "Price: low to high"},
 	{Value: "price_desc", Label: "Price: high to low"},
 	{Value: "newest", Label: "Newest"},
+	{Value: "discount", Label: "Biggest discount"},
 	{Value: "name", Label: "Name: A to Z"},
 }
 
@@ -34,7 +35,10 @@ var sortSQL = map[string]string{
 	"price_asc":  "min_price_cents ASC NULLS LAST, id",
 	"price_desc": "min_price_cents DESC NULLS LAST, id",
 	"newest":     "release_date DESC NULLS LAST, id",
-	"name":       "name, id",
+	// Discount of the cheapest offer as a fraction; products without a deal have NULL and go last.
+	// The deals homepage block links here ("View all") and orders its row the same way.
+	"discount": "1 - min_price_cents::numeric / min_old_price_cents DESC NULLS LAST, units_sold DESC, id",
+	"name":     "name, id",
 }
 
 // ListParams are the validated query parameters of GET /api/products.

@@ -15,9 +15,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"marketplace/internal/auth"
+	"marketplace/internal/blocks/bestsellers"
+	"marketplace/internal/blocks/deals"
+	"marketplace/internal/blocks/herobanner"
+	"marketplace/internal/blocks/newreleases"
 	"marketplace/internal/catalog"
 	"marketplace/internal/config"
 	"marketplace/internal/database"
+	"marketplace/internal/homepage"
 	"marketplace/internal/httpx"
 	"marketplace/internal/orders"
 	"marketplace/internal/stripe"
@@ -55,6 +60,13 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(pool))
 	catalog.NewHandler(catalog.NewRepo(pool)).Register(mux)
+
+	// Homepage: the layout (which blocks, in which order) and one endpoint per block type.
+	homepage.NewHandler(pool).Register(mux)
+	herobanner.NewHandler(pool).Register(mux)
+	bestsellers.NewHandler(pool).Register(mux)
+	deals.NewHandler(pool).Register(mux)
+	newreleases.NewHandler(pool).Register(mux)
 
 	// Session cookies are Secure (HTTPS only) in production; the local dev server is plain HTTP.
 	sessions := auth.NewSessions(cfg.JWTSecret, cfg.IsProduction())

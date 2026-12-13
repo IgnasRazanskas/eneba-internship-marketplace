@@ -21,12 +21,14 @@ func NewRepo(db *pgxpool.Pool) *Repo {
 	return &Repo{db: db}
 }
 
-// summaryColumns are selected from the product_listing view in the order scanSummary expects.
-const summaryColumns = `
+// SummaryColumns are selected from the product_listing view in the order scanSummary expects.
+// Other packages that list products (the homepage blocks) select these too and read the rows with
+// CollectSummaries, so every product card in the API has the same shape and labels.
+const SummaryColumns = `
 	id, slug, name, platform, region, type, genre, cover_url,
 	to_char(release_date, 'YYYY-MM-DD'), min_price_cents, min_old_price_cents, offer_count`
 
-// scanSummary reads one row selected with summaryColumns.
+// scanSummary reads one row selected with SummaryColumns.
 // pgx.Row is an interface satisfied by both a single QueryRow result and a row of Query.
 func scanSummary(row pgx.Row) (ProductSummary, error) {
 	var s ProductSummary
@@ -42,6 +44,25 @@ func scanSummary(row pgx.Row) (ProductSummary, error) {
 	s.Region = findOption(regions, region)
 	s.Type = findOption(productTypes, productType)
 	return s, nil
+}
+
+// CollectSummaries reads every row of a query that selected SummaryColumns, and closes rows.
+// It returns an empty slice, not nil, when there are no rows, so the JSON is [] instead of null.
+func CollectSummaries(rows pgx.Rows) ([]ProductSummary, error) {
+	defer rows.Close()
+
+	products := []ProductSummary{}
+	for rows.Next() {
+		s, err := scanSummary(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan product: %w", err)
+		}
+		products = append(products, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate products: %w", err)
+	}
+	return products, nil
 }
 
 // ListProducts returns one page of products matching p, plus the total number of matches.
@@ -62,7 +83,7 @@ func (r *Repo) ListProducts(ctx context.Context, p ListParams) ([]ProductSummary
 
 	limit := f.arg(p.PageSize)
 	offset := f.arg((p.Page - 1) * p.PageSize)
-	listSQL := "SELECT " + summaryColumns + " FROM product_listing" + f.where() +
+	listSQL := "SELECT " + SummaryColumns + " FROM product_listing" + f.where() +
 		" ORDER BY " + orderBy +
 		" LIMIT " + limit + " OFFSET " + offset
 
@@ -70,20 +91,10 @@ func (r *Repo) ListProducts(ctx context.Context, p ListParams) ([]ProductSummary
 	if err != nil {
 		return nil, 0, fmt.Errorf("list products: %w", err)
 	}
-	defer rows.Close()
-
-	products := []ProductSummary{} // empty slice, not nil, so the JSON is [] instead of null
-	for rows.Next() {
-		s, err := scanSummary(rows)
-		if err != nil {
-			return nil, 0, fmt.Errorf("scan product: %w", err)
-		}
-		products = append(products, s)
+	products, err := CollectSummaries(rows)
+	if err != nil {
+		return nil, 0, err
 	}
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("iterate products: %w", err)
-	}
-
 	return products, total, nil
 }
 
@@ -142,7 +153,7 @@ func (r *Repo) ProductBySlug(ctx context.Context, slug string) (ProductDetail, e
 	var d ProductDetail
 
 	row := r.db.QueryRow(ctx,
-		"SELECT "+summaryColumns+" FROM product_listing WHERE slug = $1", slug)
+		"SELECT "+SummaryColumns+" FROM product_listing WHERE slug = $1", slug)
 	summary, err := scanSummary(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrNotFound
@@ -182,10 +193,10 @@ func (r *Repo) RelatedProducts(ctx context.Context, slug string, limit int) ([]P
 		return nil, ErrNotFound
 	}
 
-	// The inner query computes the score; the outer one selects summaryColumns without the
+	// The inner query computes the score; the outer one selects SummaryColumns without the
 	// "ambiguous column" problem a self-join would have.
 	rows, err := r.db.Query(ctx, `
-		SELECT `+summaryColumns+`
+		SELECT `+SummaryColumns+`
 		FROM (
 			SELECT l.*,
 			       (l.type = t.type)::int
@@ -201,20 +212,7 @@ func (r *Repo) RelatedProducts(ctx context.Context, slug string, limit int) ([]P
 	if err != nil {
 		return nil, fmt.Errorf("related products: %w", err)
 	}
-	defer rows.Close()
-
-	products := []ProductSummary{}
-	for rows.Next() {
-		s, err := scanSummary(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan related product: %w", err)
-		}
-		products = append(products, s)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate related products: %w", err)
-	}
-	return products, nil
+	return CollectSummaries(rows)
 }
 
 func (r *Repo) offersForProduct(ctx context.Context, productID int64) ([]Offer, error) {
