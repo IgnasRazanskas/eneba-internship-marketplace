@@ -1,7 +1,8 @@
 import type { ProductDetail } from "../../api/catalog";
 import { discountPercent, formatPrice } from "../../lib/money";
+import { AddToCartButton, BuyNowButton } from "../cart/AddToCart";
 
-/** The price summary beside the product details: the best offer, and a jump to the full comparison. */
+/** The price summary beside the product details: the best offer, buy buttons, and a jump to the full comparison. */
 export function PriceBox({ product }: { product: ProductDetail }) {
   const best = product.offers[0];
 
@@ -40,6 +41,11 @@ export function PriceBox({ product }: { product: ProductDetail }) {
         <p className="mt-4 text-sm text-text-muted">
           Sold by <strong className="text-text">{best.seller.name}</strong> · {best.seller.rating.toFixed(1)}% positive
         </p>
+
+        <div className="mt-5 flex gap-2">
+          <BuyNowButton offer={best} className="flex-1" />
+          <AddToCartButton offer={best} />
+        </div>
       </div>
 
       {others > 0 && (

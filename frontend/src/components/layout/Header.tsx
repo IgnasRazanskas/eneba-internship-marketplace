@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { BRAND_NAME } from "../../config";
 import { SearchBox } from "../../features/search/SearchBox";
 import { UserMenu } from "../../features/auth/UserMenu";
+import { CartLink } from "../../features/cart/CartLink";
 
 // Shortcuts into the store. They only use filters the store supports.
 const categoryLinks = [
@@ -23,7 +24,8 @@ export function Header() {
 
         <SearchBox />
 
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-5">
+          <CartLink />
           <UserMenu />
         </div>
       </div>

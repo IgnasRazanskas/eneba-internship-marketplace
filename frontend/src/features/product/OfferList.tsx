@@ -1,6 +1,7 @@
 import type { Offer, Seller } from "../../api/catalog";
 import { hashToHue } from "../../lib/hashHue";
 import { discountPercent, formatPrice } from "../../lib/money";
+import { AddToCartButton } from "../cart/AddToCart";
 import { StarIcon } from "./icons";
 
 /** At or below this many keys an offer shows "Only N left" instead of the plain stock count. */
@@ -81,6 +82,8 @@ function OfferRow({ offer, isBest = false, priceAboveBest = 0 }: OfferRowProps) 
           )
         )}
       </div>
+
+      <AddToCartButton offer={offer} variant={isBest ? "primary" : "outline"} className="w-full sm:w-auto" />
     </article>
   );
 }

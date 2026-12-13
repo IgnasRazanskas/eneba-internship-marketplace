@@ -7,6 +7,10 @@ import { AuthLayout } from "./features/auth/AuthLayout";
 import { LoginPage, RegisterPage } from "./features/auth/AuthForm";
 import { RequireAuth } from "./features/auth/RequireAuth";
 import { OrdersPage } from "./features/orders/OrdersPage";
+import { OrderPage } from "./features/orders/OrderPage";
+import { CartPage } from "./features/cart/CartPage";
+import { CheckoutSuccessPage } from "./features/checkout/CheckoutSuccessPage";
+import { CheckoutCancelPage } from "./features/checkout/CheckoutCancelPage";
 import { NotFoundPage } from "./features/NotFoundPage";
 
 export function App() {
@@ -17,10 +21,16 @@ export function App() {
         <Route index element={<Navigate to="/store" replace />} />
         <Route path="store" element={<StorePage />} />
         <Route path="product/:slug" element={<ProductPage />} />
+        {/* Open to guests: the cart lives in the browser; checking out asks them to sign in. */}
+        <Route path="cart" element={<CartPage />} />
 
         {/* Signed-in users only: guests are sent to /login?next=<this page>. */}
         <Route element={<RequireAuth />}>
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="orders/:id" element={<OrderPage />} />
+          {/* Stripe's payment page sends the buyer back to one of these. */}
+          <Route path="checkout/success" element={<CheckoutSuccessPage />} />
+          <Route path="checkout/cancel" element={<CheckoutCancelPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
