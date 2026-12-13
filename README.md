@@ -2,6 +2,8 @@
 
 > **Homework assignment for the Eneba Software Engineer Internship. Not affiliated with Eneba.**
 
+**Live: https://eneba-internship-marketplace.vercel.app**
+
 A digital-goods marketplace (game keys, gift cards, DLC, subscriptions) in the style of eneba.com,
 built for an internship assignment ([docs/ASSIGNMENT.md](docs/ASSIGNMENT.md)).
 
@@ -69,6 +71,7 @@ Errors are returned as `{"error": "message"}` with a matching status code (400 f
 
 ## Deployment
 
+- **Live app: https://eneba-internship-marketplace.vercel.app**
 - Backend: https://marketplace-api-en6w.onrender.com/api/health
 
 | Part     | Host | Config |

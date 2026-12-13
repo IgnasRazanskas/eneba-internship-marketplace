@@ -109,7 +109,8 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
 1. **Scaffold** ✅ (done 2026-12-13): repo layout, docker-compose Postgres, migrations + seed, Go API (`/api/health`,
    `/api/products` with filters/sort/pagination, `/api/products/{slug}` with offers + sellers), Vite app with layout
    shell and basic store page, README.
-2. **Deploy** (moved early so every later phase ships to a live URL): `backend/Dockerfile`, `render.yaml`
+2. **Deploy** ✅ (done 2026-12-13; live at https://eneba-internship-marketplace.vercel.app, backend
+   https://marketplace-api-en6w.onrender.com; pushing to `main` auto-deploys both) (moved early so every later phase ships to a live URL): `backend/Dockerfile`, `render.yaml`
    (Render Blueprint, Docker, free tier), Neon Postgres, `frontend/vercel.json` (`/api/*` rewrite to Render +
    SPA fallback). The user does account/dashboard setup; secrets are entered only in dashboards.
 3. **Search**: `q` on product list with ranking, `/api/search/suggest`, header search dropdown, search results page.
