@@ -43,7 +43,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         <div className="absolute inset-x-0 top-full flex flex-col gap-2 bg-card px-3 pb-3">
           <Link
             to={href}
-            className="flex h-9 items-center justify-center rounded-button border border-text text-sm font-bold hover:border-accent hover:bg-outline-hover"
+            className="flex h-9 items-center justify-center rounded-button border border-text text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
           >
             View offers
           </Link>

@@ -19,7 +19,7 @@ export function AddToCartButton({ offer, variant = "outline", className = "" }: 
   const style =
     variant === "primary"
       ? "bg-accent text-on-accent hover:bg-accent-hover"
-      : "border border-text text-text hover:border-accent hover:bg-outline-hover";
+      : "border border-text text-text hover:border-accent hover:bg-outline-hover transition-colors";
 
   return (
     <>
@@ -103,7 +103,7 @@ function AddedToCartDialog({ atLimit, onClose }: { atLimit: boolean; onClose: ()
           </button>
           <Link
             to="/cart"
-            className="rounded-button border border-text px-4 py-2.5 font-bold hover:border-accent hover:bg-outline-hover"
+            className="rounded-button border border-text px-4 py-2.5 font-bold hover:border-accent hover:bg-outline-hover transition-colors"
           >
             View cart
           </Link>
