@@ -64,7 +64,8 @@ frontend/
   src/components/            shared UI (layout, buttons, cards)
   src/features/<feature>/    pages + components for one feature
   src/styles/index.css       design tokens (@theme) — the single source of colors/fonts/spacing
-docs/                        ASSIGNMENT.md, GO_NOTES.md (Go ↔ C# idioms)
+docs/                        ASSIGNMENT.md, GO_NOTES.md (Go ↔ C# idioms), chat-log/ (generated, don't edit by hand)
+scripts/export-chat-log.mjs  regenerates docs/chat-log/ from ~/.claude/projects transcripts
 ```
 
 ## Data model
@@ -174,7 +175,11 @@ Migration 0007 seeds a public **test account** `test@example.com` / `keyhub-test
    the deals "View all". Frontend `features/home`: `blockRegistry.ts`, per-block query/skeleton/error/ErrorBoundary,
    full-width alternating bands, product carousels. Non-home pages render inside the `PageContainer` layout route.
 8. **Styling pass**: match Eneba look across all pages, loading/empty/error states.
-9. **Wrap-up**: chat log export, final README, scope justification.
+9. **Wrap-up** ✅ (done 2026-12-14): `scripts/export-chat-log.mjs` turns this folder's Claude Code transcripts into
+   `docs/chat-log/` (one Markdown file per session + index; prompts and replies in full, tool calls shortened,
+   private emails and credential-like strings redacted, sessions of other folders never included). **Re-run it as the
+   last step before submitting** so the newest session is complete. README: "For reviewers" table and
+   "Scope and decisions" (built / left out / shortcuts / how AI was used).
 
 ## Running locally
 

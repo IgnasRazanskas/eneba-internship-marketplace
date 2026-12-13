@@ -2,13 +2,24 @@
 
 > **Homework assignment for the Eneba Software Engineer Internship. Not affiliated with Eneba.**
 
-**Live: https://eneba-internship-marketplace.vercel.app**
-
-**Test account** (shared, public on purpose; also shown on the sign-in page): `test@example.com` / `keyhub-test`.
-Pay with the Stripe test card `4242 4242 4242 4242`, any future expiry date, any CVC.
-
 A digital-goods marketplace (game keys, gift cards, DLC, subscriptions) in the style of eneba.com,
 built for an internship assignment ([docs/ASSIGNMENT.md](docs/ASSIGNMENT.md)).
+
+## For reviewers
+
+| Deliverable | Where |
+|-------------|-------|
+| Live app | **https://eneba-internship-marketplace.vercel.app** (the free backend sleeps when idle: the first request can take up to a minute) |
+| Source | https://github.com/IgnasRazanskas/eneba-internship-marketplace |
+| Agent chat log (full) | [docs/chat-log/](docs/chat-log/README.md): every prompt and reply, one file per session |
+| Scope and decisions | [Scope and decisions](#scope-and-decisions) below |
+
+**Test account** (shared, public on purpose; also shown on the sign-in page): `test@example.com` / `keyhub-test`.
+Pay with the Stripe test card `4242 4242 4242 4242`, any future expiry date, any CVC. No real money is involved.
+
+A full purchase: search "elden" in the header → product page → *Add to cart* or *Buy now* → cart →
+*Sign in to check out* → *Proceed to payment* → pay on Stripe's test page → the order page shows the key
+(*Reveal* / *Copy*). Past orders are under the account menu → *My orders*.
 
 - **Backend**: Go (stdlib `net/http`, `pgx`), plain SQL, migrations applied on startup
 - **Database**: PostgreSQL 16 with `pg_trgm`
@@ -16,6 +27,65 @@ built for an internship assignment ([docs/ASSIGNMENT.md](docs/ASSIGNMENT.md)).
 
 The project plan, scope and conventions are in [CLAUDE.md](CLAUDE.md). Go idioms used here are explained
 for C# developers in [docs/GO_NOTES.md](docs/GO_NOTES.md).
+
+## Scope and decisions
+
+The assignment leaves scope open ("a few features done extensively beat many fitting minimal requirements"). My
+rule: build every part the assignment names, end to end and on the live URL, and nothing else. The depth went
+where a real marketplace loses money or users: **checkout** (never sell one key twice, never charge without
+delivering) and **search** (people type game names wrong).
+
+### What is built, per part of the assignment
+
+| Part | What it does | Where it goes further than the minimum |
+|------|--------------|----------------------------------------|
+| Store | Every product, filters for platform, region, type and price, 6 sort orders, paging | Facet counts per filter option; filters, sort and page live in the URL (shareable, Back works); a filter drawer and bottom sheets on phones |
+| Homepage | Hero banner, best sellers, deals, new releases | The layout is a database table (reorder or hide a block with an `UPDATE`); each block type has its own backend package, endpoint and SQL; each block loads and fails on its own |
+| Search | Header search on every page with live suggestions; the results page is the store with `?q=` | Typos (`hollw knigt`), partial names and accents (`pokemon` → Pokémon) via `pg_trgm`; ranked exact → prefix → word → contains → fuzzy; recent searches |
+| Product page | Details and the offers of several sellers, cheapest first, with the difference to the best price | Region note, per-platform activation guide, "You might also like" |
+| Checkout | localStorage cart → server-priced checkout → Stripe Checkout (test mode) → order with keys | Keys reserved in one transaction (`FOR UPDATE SKIP LOCKED`, 409 *before* paying when out of stock); payment confirmed by webhook **and** success page, idempotently; cancelled or expired payments release the keys; a late payment whose keys are gone is refunded |
+| Auth | Register and sign in with email + password; checkout and orders require it | bcrypt, JWT in an `HttpOnly` `SameSite=Lax` cookie, `?next=` return after sign-in (same-site paths only), a failed sign-in doesn't reveal whether the email has an account (same message and timing) |
+| Eneba styling | Colors, typography, spacing and components follow the eneba.com screenshots, on every page | Design tokens as CSS variables (one source of truth); phone and tablet layouts; loading, empty and error states |
+
+The backend has 42 Go tests (11 files), including the database ones: two buyers racing for the last key,
+double and concurrent payment confirmation, rollback of a partly out-of-stock cart, and the whole payment flow
+against a fake Stripe server.
+
+### Deliberately left out
+
+- **Features visible on eneba.com but not in the assignment**: wishlist, reviews, the Plus subscription, wallet,
+  language and currency switchers, notifications, seller dashboard, social login. They would add surface without
+  showing anything the assignment asks for. The rule in the UI is *no dead buttons*: anything not built is not
+  shown.
+- **An admin UI or seller onboarding.** The catalog is seed data: 62 products, 8 sellers, 211 offers and 3,140
+  fake keys, deterministic so every fresh database looks the same. Banners and homepage blocks are edited in SQL.
+- **Product artwork.** A cover is a gradient generated from the product's slug with its name on it, instead of
+  copyrighted game art.
+- **Account extras**: password reset, email verification, server-side session revocation (sign-out deletes the
+  cookie; a JWT stays valid until it expires).
+
+### Shortcuts I chose, and why
+
+- **One currency (EUR), money as integer cents** everywhere: no rounding errors, no currency switcher to fake.
+- **No background jobs.** An abandoned reservation simply counts as available again once it expires (the
+  `sellable_keys` view), so no cron is needed on a free host that sleeps.
+- **A hand-written Stripe client** (four REST calls plus webhook signature checking) instead of the SDK, so every
+  line of the payment path can be read and explained.
+- **Stateless JWT sessions** instead of a session table: nothing to store or clean up; the trade-off is no
+  server-side revocation (above).
+- **Search without a dedicated engine.** `pg_trgm` in Postgres is enough for this catalog; Elasticsearch or
+  similar would be the next step at real catalog sizes.
+- **Plain stdlib Go** (`net/http` routing, `pgx`, SQL in repo files, no ORM or framework), because Go was new to
+  me and I have to be able to explain every line. [docs/GO_NOTES.md](docs/GO_NOTES.md) maps each Go idiom used to
+  its C# equivalent.
+
+### How AI was used
+
+The code was written by Claude Code (an AI coding agent) in VS Code, one session per phase. I set the scope,
+the stack and the rules in [CLAUDE.md](CLAUDE.md) (read by the agent at the start of every session), gave each
+phase's requirements, reviewed the result in the browser, asked for changes, and did all account and secret setup
+(Neon, Render, Vercel, Stripe) in the dashboards myself, so no secret ever appeared in the chat. The full
+conversation is in [docs/chat-log/](docs/chat-log/README.md).
 
 ## Run locally
 
@@ -245,5 +315,16 @@ take up to a minute.
 ```
 backend/    Go API — cmd/api (entry point), internal/<feature> (handler → repo/SQL), migrations/
 frontend/   React app — src/api, src/components, src/features/<feature>, src/styles (design tokens)
-docs/       assignment text, Go notes
+docs/       assignment text, Go notes, chat-log/ (the agent conversation)
+scripts/    export-chat-log.mjs: turns Claude Code's session transcripts into docs/chat-log/
 ```
+
+### Updating the chat log
+
+```bash
+node scripts/export-chat-log.mjs
+```
+
+It reads this folder's Claude Code transcripts (`~/.claude/projects/<repo path>/*.jsonl`) and rewrites
+`docs/chat-log/`. Private email addresses and anything that looks like a credential are redacted, and the export
+stops if a secret-like string survives.
