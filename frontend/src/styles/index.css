@@ -20,6 +20,7 @@
   --color-nav: #341281;             /* category bar under the header */
   --color-divider: rgb(0 0 0 / 0.25); /* line between dropdown rows */
   --color-overlay: rgb(0 0 0 / 0.6); /* darkens the page behind the open search */
+  --color-outline-hover: rgb(0 0 0 / 0.4); /* outline buttons on hover (with a yellow border) */
   --color-card: #1f0a4d;            /* product cards, panels */
   --color-card-hover: #2a1166;
   --color-panel: #5a2bd3;           /* raised panel on the page, e.g. the product page price box */

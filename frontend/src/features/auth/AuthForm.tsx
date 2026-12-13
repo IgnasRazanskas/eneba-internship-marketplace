@@ -191,7 +191,7 @@ function TestAccountNote({ onUse }: { onUse: () => void }) {
       <button
         type="button"
         onClick={onUse}
-        className="mt-3 rounded-button border border-text px-4 py-1.5 text-sm font-bold hover:border-accent"
+        className="mt-3 rounded-button border border-text px-4 py-1.5 text-sm font-bold hover:border-accent hover:bg-outline-hover"
       >
         Fill in test account
       </button>

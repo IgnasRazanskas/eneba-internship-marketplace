@@ -164,7 +164,7 @@ function PriceFilter({ minCents, maxCents, onApply }: PriceFilterProps) {
         </div>
         <button
           type="submit"
-          className="h-9 rounded-button border border-border-strong text-sm font-bold hover:border-accent"
+          className="h-9 rounded-button border border-border-strong text-sm font-bold hover:border-accent hover:bg-outline-hover"
         >
           Apply
         </button>

@@ -143,13 +143,13 @@ function DeliveryBox() {
           <div className="mt-4 grid grid-cols-2 gap-3">
             <Link
               to={authPath("/login", "/cart")}
-              className="rounded-button border border-text py-2 text-center text-sm font-bold hover:border-accent"
+              className="rounded-button border border-text py-2 text-center text-sm font-bold hover:border-accent hover:bg-outline-hover"
             >
               Sign in
             </Link>
             <Link
               to={authPath("/register", "/cart")}
-              className="rounded-button border border-text py-2 text-center text-sm font-bold hover:border-accent"
+              className="rounded-button border border-text py-2 text-center text-sm font-bold hover:border-accent hover:bg-outline-hover"
             >
               Register
             </Link>
