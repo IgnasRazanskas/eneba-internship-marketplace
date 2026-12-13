@@ -8,8 +8,8 @@ import { AddToCartButton } from "../cart/AddToCart";
 
 /**
  * A product in a grid or carousel. Like Eneba's, the buttons are hidden at first: on hover (or when
- * keyboard focus is inside the card) the info panel slides up over the cover and "View offers" and
- * "Add to cart" (one key of the cheapest offer) appear under it. On touch screens, which have no hover,
+ * keyboard focus is inside the card) the info panel slides up over the cover and "Add to cart"
+ * (one key of the cheapest offer) and "View offers" appear under it. On touch screens, which have no hover,
  * a tap on the card opens the product page, where the same buttons are.
  * A sold-out product is tinted, says "Sold out" instead of a price and has no buttons to reveal.
  */
@@ -52,13 +52,13 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 
             {/* Just below the panel, so the card's overflow-hidden clips it until the panel slides up. */}
             <div className="absolute inset-x-0 top-full flex flex-col gap-2 bg-card px-3 pb-3">
+              <AddToCartButton offer={offer} variant="primary" className="h-9 w-full py-0" />
               <Link
                 to={href}
                 className="flex h-9 items-center justify-center rounded-button border border-text text-sm font-bold hover:border-accent hover:bg-outline-hover transition-colors"
               >
                 View offers
               </Link>
-              <AddToCartButton offer={offer} variant="primary" className="h-9 w-full py-0" />
             </div>
           </>
         )}
