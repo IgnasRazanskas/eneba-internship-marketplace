@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"marketplace/internal/auth"
 	"marketplace/internal/catalog"
 	"marketplace/internal/config"
 	"marketplace/internal/database"
@@ -52,6 +53,10 @@ func run() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(pool))
 	catalog.NewHandler(catalog.NewRepo(pool)).Register(mux)
+
+	// Session cookies are Secure (HTTPS only) in production; the local dev server is plain HTTP.
+	sessions := auth.NewSessions(cfg.JWTSecret, cfg.IsProduction())
+	auth.NewHandler(auth.NewRepo(pool), sessions).Register(mux)
 	// Any other /api path gets a JSON 404 instead of Go's plain-text one.
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not found")

@@ -16,3 +16,5 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false                   # set in the dashboard (Neon connection string)
+      - key: JWT_SECRET
+        generateValue: true           # Render creates a random secret once; it never appears in the repo

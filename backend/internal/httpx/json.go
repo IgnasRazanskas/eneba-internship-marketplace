@@ -26,3 +26,22 @@ func InternalError(w http.ResponseWriter, r *http.Request, err error) {
 	slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
 	WriteError(w, http.StatusInternalServerError, "internal server error")
 }
+
+// maxBodyBytes caps request bodies. The API only receives small JSON objects (credentials, carts).
+const maxBodyBytes = 64 << 10 // 64 KiB
+
+// ReadJSON decodes the request body into dst. On failure it has already sent a 400 response,
+// so the handler just returns:
+//
+//	if !httpx.ReadJSON(w, r, &req) { return }
+func ReadJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields() // a misspelled field is a client bug, better to say so than to ignore it
+
+	if err := dec.Decode(dst); err != nil {
+		WriteError(w, http.StatusBadRequest, "invalid JSON body")
+		return false
+	}
+	return true
+}
