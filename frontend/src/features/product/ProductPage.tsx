@@ -139,7 +139,7 @@ function OtherInformation({ product }: { product: ProductDetail }) {
       <h2 id="other-info-heading" className="mb-4 text-xl font-extrabold">
         Other information
       </h2>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 bg-card p-6 text-sm">
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 bg-offer p-6 text-sm">
         {facts.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-right text-text-muted">{label}</dt>

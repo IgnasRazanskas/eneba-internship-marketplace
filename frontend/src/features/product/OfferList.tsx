@@ -16,7 +16,7 @@ export function OfferList({ offers }: { offers: Offer[] }) {
     return (
       <section id="offers" className="scroll-mt-4">
         <h2 className="mb-4 text-xl font-extrabold">Offers</h2>
-        <p className="bg-card p-6 text-text-muted">
+        <p className="bg-offer p-6 text-text-muted">
           No seller has this product in stock right now. Check back later or browse similar products below.
         </p>
       </section>
@@ -58,8 +58,8 @@ type OfferRowProps = {
 function OfferRow({ offer, isBest = false, priceAboveBest = 0 }: OfferRowProps) {
   return (
     <article
-      className={`flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 ${
-        isBest ? "border border-accent bg-card" : "bg-offer transition-colors hover:bg-offer-hover"
+      className={`flex flex-wrap items-center gap-x-6 gap-y-3 bg-offer px-5 py-5 transition-colors hover:bg-offer-hover ${
+        isBest ? "border border-accent" : ""
       }`}
     >
       <SellerInfo seller={offer.seller} />

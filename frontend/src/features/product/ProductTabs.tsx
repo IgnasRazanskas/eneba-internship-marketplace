@@ -34,8 +34,10 @@ export function ProductTabs({ product, activeTab, onChange }: Props) {
   }
 
   return (
-    <div className="bg-card">
-      <div role="tablist" aria-label="Product information" className="flex bg-page-alt" onKeyDown={onKeyDown}>
+    // Same box color as the offer rows. The selected tab shares it, so it reads as one piece with the panel;
+    // the other tabs sit on the page background.
+    <div>
+      <div role="tablist" aria-label="Product information" className="flex" onKeyDown={onKeyDown}>
         {tabs.map((tab) => {
           const selected = tab.id === activeTab;
           return (
@@ -50,7 +52,7 @@ export function ProductTabs({ product, activeTab, onChange }: Props) {
               aria-selected={selected}
               aria-controls={`panel-${tab.id}`}
               tabIndex={selected ? 0 : -1}
-              className={`px-5 py-4 text-sm font-bold ${selected ? "bg-card text-text" : "text-text-muted hover:text-text"}`}
+              className={`px-5 py-4 text-sm font-bold ${selected ? "bg-offer text-text" : "text-text-muted hover:text-text"}`}
               onClick={() => onChange(tab.id)}
             >
               {tab.label}
@@ -59,7 +61,7 @@ export function ProductTabs({ product, activeTab, onChange }: Props) {
         })}
       </div>
 
-      <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`} className="p-6">
+      <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`} className="bg-offer p-6">
         {activeTab === "description" ? (
           <>
             <h3 className="text-lg font-bold">{product.name}</h3>
