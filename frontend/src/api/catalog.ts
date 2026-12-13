@@ -61,9 +61,20 @@ export type ProductDetail = ProductSummary & {
   offers: Offer[];
 };
 
-/** GET /api/products — `query` is a URLSearchParams string such as "platform=steam&sort=price_asc". */
+export type SuggestResponse = {
+  query: string; // the normalized query these results are for
+  items: ProductSummary[]; // best matches first, at most 6
+  total: number; // all matches, for "See all N results"
+};
+
+/** GET /api/products — `query` is a URLSearchParams string such as "q=elden&platform=steam&sort=price_asc". */
 export function fetchProducts(query: string, signal?: AbortSignal) {
   return apiGet<ProductListResponse>(`/products${query ? `?${query}` : ""}`, signal);
+}
+
+/** GET /api/search/suggest?q= — the header search dropdown. */
+export function fetchSuggestions(q: string, signal?: AbortSignal) {
+  return apiGet<SuggestResponse>(`/search/suggest?${new URLSearchParams({ q })}`, signal);
 }
 
 /** GET /api/products/{slug} */

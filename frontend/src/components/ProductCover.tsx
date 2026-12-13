@@ -3,13 +3,15 @@ import type { ProductSummary } from "../api/catalog";
 type Props = {
   product: Pick<ProductSummary, "name" | "slug" | "coverUrl" | "platform">;
   className?: string;
+  /** Draw the product name on generated covers. Turn off for small thumbnails, where it can't be read. */
+  showName?: boolean;
 };
 
 /**
  * Product cover image. Seed products have no artwork (coverUrl is null), so we draw a
  * deterministic gradient from the slug with the product name on it instead.
  */
-export function ProductCover({ product, className = "" }: Props) {
+export function ProductCover({ product, className = "", showName = true }: Props) {
   if (product.coverUrl) {
     return (
       <img
@@ -30,9 +32,11 @@ export function ProductCover({ product, className = "" }: Props) {
       }}
       aria-hidden="true"
     >
-      <span className="line-clamp-3 text-lg leading-tight font-extrabold text-text uppercase drop-shadow">
-        {product.name}
-      </span>
+      {showName && (
+        <span className="line-clamp-3 text-lg leading-tight font-extrabold text-text uppercase drop-shadow">
+          {product.name}
+        </span>
+      )}
     </div>
   );
 }

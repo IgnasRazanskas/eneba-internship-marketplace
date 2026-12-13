@@ -46,6 +46,7 @@ function FacetGroup({ title, param, values, params }: FacetGroupProps) {
   const selected = params.selected(param);
   // Hide options that would give zero results, unless the user already ticked them.
   const visible = values.filter((v) => v.count > 0 || selected.includes(v.value));
+  if (visible.length === 0) return null; // e.g. a search with no results: no empty panel
 
   return (
     <FilterPanel title={title}>

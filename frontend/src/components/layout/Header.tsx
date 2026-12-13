@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from "react-router";
 
 import { BRAND_NAME } from "../../config";
+import { SearchBox } from "../../features/search/SearchBox";
 
 // Shortcuts into the store. They only use filters the store supports.
 const categoryLinks = [
@@ -13,22 +14,13 @@ const categoryLinks = [
 
 export function Header() {
   return (
-    <header className="bg-header">
+    <header className="relative z-40 bg-header">
       <div className="mx-auto flex h-header max-w-page items-center gap-6 px-4">
         <Link to="/" className="text-3xl font-extrabold tracking-tight lowercase">
           {BRAND_NAME}
         </Link>
 
-        {/* Placeholder: typo-tolerant search with suggestions is wired up in the Search phase. */}
-        <div className="relative w-full max-w-xl">
-          <SearchIcon />
-          <input
-            type="search"
-            placeholder="Search for games, gift cards and more"
-            aria-label="Search products"
-            className="h-10 w-full rounded-field border border-border-strong bg-field pr-3 pl-10 text-sm font-semibold placeholder:text-text-subtle focus:border-text focus:outline-none"
-          />
-        </div>
+        <SearchBox />
       </div>
 
       <nav className="border-t border-divider">
@@ -57,21 +49,5 @@ function CategoryLink({ to, children }: { to: string; children: string }) {
     >
       {children}
     </NavLink>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg
-      className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-muted"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
   );
 }

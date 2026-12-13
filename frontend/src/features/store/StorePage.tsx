@@ -72,8 +72,10 @@ export function StorePage() {
   );
 }
 
-/** "Gift cards" when exactly one type is selected, otherwise "All products". */
+/** `Results for "elden"` when searching, "Gift cards" when exactly one type is selected, otherwise "All products". */
 function pageTitle(data: ProductListResponse, params: StoreParams): string {
+  if (params.searchQuery) return `Results for “${params.searchQuery}”`;
+
   const types = params.selected("type");
   if (types.length === 1) {
     const match = data.facets.type.find((t) => t.value === types[0]);
@@ -85,13 +87,14 @@ function pageTitle(data: ProductListResponse, params: StoreParams): string {
 function Toolbar({ data, params }: { data: ProductListResponse; params: StoreParams }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-4 text-sm">
+      <div className="flex flex-wrap items-center gap-4 text-sm">
+        {params.searchQuery && <SearchChip query={params.searchQuery} onRemove={params.clearSearch} />}
         <span className="text-text-muted">
-          Results: <strong className="text-text">{data.total}</strong>
+          {params.searchQuery ? "Search results" : "Results"}: <strong className="text-text">{data.total}</strong>
         </span>
         {params.hasFilters && (
           <button className="font-semibold text-accent hover:underline" onClick={params.clearFilters}>
-            Clear filters
+            Clear all
           </button>
         )}
       </div>
@@ -114,13 +117,40 @@ function Toolbar({ data, params }: { data: ProductListResponse; params: StorePar
   );
 }
 
+/** The active search, removable on its own while keeping the other filters. */
+function SearchChip({ query, onRemove }: { query: string; onRemove: () => void }) {
+  return (
+    <span className="flex items-center gap-2 rounded-button bg-card py-1 pr-1 pl-3">
+      <span className="text-text-muted">
+        Search: <strong className="text-text">{query}</strong>
+      </span>
+      <button
+        className="flex size-6 items-center justify-center text-text-muted hover:text-text"
+        aria-label={`Remove search “${query}”`}
+        onClick={onRemove}
+      >
+        <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </span>
+  );
+}
+
 function EmptyState({ params }: { params: StoreParams }) {
   return (
     <div className="rounded-card bg-card p-10 text-center">
-      <p className="text-lg font-bold">No products match these filters</p>
+      {params.searchQuery ? (
+        <>
+          <p className="text-lg font-bold">No results for “{params.searchQuery}”</p>
+          <p className="mt-2 text-sm text-text-muted">Check the spelling, try a shorter name or remove some filters.</p>
+        </>
+      ) : (
+        <p className="text-lg font-bold">No products match these filters</p>
+      )}
       {params.hasFilters && (
         <button className="mt-4 font-semibold text-accent hover:underline" onClick={params.clearFilters}>
-          Clear filters
+          Clear all
         </button>
       )}
     </div>

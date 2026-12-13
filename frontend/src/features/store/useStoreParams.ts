@@ -3,8 +3,9 @@ import { useSearchParams } from "react-router";
 // URL search params are the source of truth for the store: filters, sort and page survive
 // a refresh, can be shared as a link, and work with the browser's back button.
 // The param names are the same as the API's, so the URL can be forwarded to /api/products as-is.
-const API_PARAMS = ["platform", "region", "type", "minPrice", "maxPrice", "sort", "page"];
-const FILTER_PARAMS = ["platform", "region", "type", "minPrice", "maxPrice"];
+const API_PARAMS = ["q", "platform", "region", "type", "minPrice", "maxPrice", "sort", "page"];
+// The search text counts as a filter: "Clear all" removes it too.
+const FILTER_PARAMS = ["q", "platform", "region", "type", "minPrice", "maxPrice"];
 
 export type ListParam = "platform" | "region" | "type";
 
@@ -54,6 +55,9 @@ export function useStoreParams() {
 
   return {
     apiQuery: apiParams.toString(),
+    /** The search text from the header, "" when not searching. */
+    searchQuery: searchParams.get("q") ?? "",
+    clearSearch: () => update({ q: null }),
     hasFilters: FILTER_PARAMS.some((key) => searchParams.has(key)),
     minPriceCents: minPrice ? Number(minPrice) : null,
     maxPriceCents: maxPrice ? Number(maxPrice) : null,
