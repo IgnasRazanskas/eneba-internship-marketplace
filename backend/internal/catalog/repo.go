@@ -157,11 +157,64 @@ func (r *Repo) ProductBySlug(ctx context.Context, slug string) (ProductDetail, e
 		return d, fmt.Errorf("get product description: %w", err)
 	}
 
+	d.RegionNote = regionNotes[summary.Region.Value]
+	d.Activation = activationGuideFor(summary.Platform.Value, summary.Type.Value)
+
 	d.Offers, err = r.offersForProduct(ctx, d.ID)
 	if err != nil {
 		return d, err
 	}
 	return d, nil
+}
+
+// RelatedProducts returns up to limit in-stock products similar to the one with the given slug, most similar first.
+//
+// Similarity is a score: one point for each of type, genre and platform that matches, plus pg_trgm's
+// similarity of the two names (0 to 1). The name part lifts the same series to the top
+// ("Elden Ring" for its DLC, "Steam Gift Card 50 EUR" for the 20 EUR card); ties go to the best-selling product.
+func (r *Repo) RelatedProducts(ctx context.Context, slug string, limit int) ([]ProductSummary, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM products WHERE slug = $1)`, slug).Scan(&exists)
+	if err != nil {
+		return nil, fmt.Errorf("check product: %w", err)
+	}
+	if !exists {
+		return nil, ErrNotFound
+	}
+
+	// The inner query computes the score; the outer one selects summaryColumns without the
+	// "ambiguous column" problem a self-join would have.
+	rows, err := r.db.Query(ctx, `
+		SELECT `+summaryColumns+`
+		FROM (
+			SELECT l.*,
+			       (l.type = t.type)::int
+			     + (l.genre IS NOT DISTINCT FROM t.genre)::int
+			     + (l.platform = t.platform)::int
+			     + similarity(search_normalize(l.name), search_normalize(t.name)) AS score
+			FROM product_listing l
+			JOIN products t ON t.slug = $1 AND l.id <> t.id
+			WHERE l.min_price_cents IS NOT NULL
+		) related
+		ORDER BY score DESC, units_sold DESC, id
+		LIMIT $2`, slug, limit)
+	if err != nil {
+		return nil, fmt.Errorf("related products: %w", err)
+	}
+	defer rows.Close()
+
+	products := []ProductSummary{}
+	for rows.Next() {
+		s, err := scanSummary(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan related product: %w", err)
+		}
+		products = append(products, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate related products: %w", err)
+	}
+	return products, nil
 }
 
 func (r *Repo) offersForProduct(ctx context.Context, productID int64) ([]Offer, error) {

@@ -43,8 +43,16 @@ type ProductSummary struct {
 // Embedding ProductSummary puts all of its fields at the top level of the JSON object.
 type ProductDetail struct {
 	ProductSummary
-	Description string  `json:"description"`
-	Offers      []Offer `json:"offers"`
+	Description string     `json:"description"`
+	RegionNote  string     `json:"regionNote"` // where the key can be activated, e.g. "Can be activated in any country."
+	Activation  Activation `json:"activation"`
+	Offers      []Offer    `json:"offers"` // cheapest first, so Offers[0] is the best price
+}
+
+// Activation tells the buyer how to redeem the code they receive.
+type Activation struct {
+	Summary string   `json:"summary"` // one line, e.g. "Activate on Steam"
+	Steps   []string `json:"steps"`
 }
 
 // Offer is one seller's listing of a product. Only offers with stock are returned.

@@ -21,6 +21,7 @@ func NewHandler(repo *Repo) *Handler {
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/products", h.listProducts)
 	mux.HandleFunc("GET /api/products/{slug}", h.getProduct)
+	mux.HandleFunc("GET /api/products/{slug}/related", h.relatedProducts)
 	mux.HandleFunc("GET /api/search/suggest", h.suggest)
 }
 
@@ -113,4 +114,26 @@ func (h *Handler) getProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, product)
+}
+
+const relatedLimit = 8
+
+type relatedResponse struct {
+	Items []ProductSummary `json:"items"`
+}
+
+// GET /api/products/{slug}/related — "You might also like" on the product page.
+// A separate endpoint so the page shows the product first and loads these independently.
+func (h *Handler) relatedProducts(w http.ResponseWriter, r *http.Request) {
+	items, err := h.repo.RelatedProducts(r.Context(), r.PathValue("slug"), relatedLimit)
+	if errors.Is(err, ErrNotFound) {
+		httpx.WriteError(w, http.StatusNotFound, "product not found")
+		return
+	}
+	if err != nil {
+		httpx.InternalError(w, r, err)
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, relatedResponse{Items: items})
 }
