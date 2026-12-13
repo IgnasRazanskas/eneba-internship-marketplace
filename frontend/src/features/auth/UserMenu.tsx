@@ -17,15 +17,22 @@ export function UserMenu() {
   }
 
   if (!user) {
+    const here = location.pathname + location.search;
     return (
-      <Link
-        to={authPath("/login", location.pathname + location.search)}
-        className="flex shrink-0 items-center gap-2 text-sm font-semibold hover:text-accent"
-      >
-        <PersonIcon />
-        {/* On narrow screens only the icon shows; screen readers always get the text. */}
-        <span className="sr-only sm:not-sr-only">Sign in</span>
-      </Link>
+      <div className="flex shrink-0 items-center gap-4">
+        <Link to={authPath("/login", here)} className="flex items-center gap-2 text-sm font-semibold hover:text-accent">
+          <PersonIcon />
+          {/* On narrow screens only the icon shows; screen readers always get the text. */}
+          <span className="sr-only sm:not-sr-only">Sign in</span>
+        </Link>
+        {/* Hidden on phones, where the search box needs the room; the sign-in page links to registration. */}
+        <Link
+          to={authPath("/register", here)}
+          className="hidden rounded-button bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover sm:block"
+        >
+          Register
+        </Link>
+      </div>
     );
   }
 
