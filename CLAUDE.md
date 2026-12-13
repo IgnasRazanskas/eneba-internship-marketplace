@@ -137,8 +137,10 @@ Migration 0007 seeds a public **test account** `test@example.com` / `keyhub-test
 - Frontend: URL search params are the source of truth for store filters, sort and page.
 - Styling: use design tokens (Tailwind theme classes like `bg-card`, `text-accent`), never raw hex in components.
 - Phones and tablets = below Tailwind's `lg` (1024px): minimal header (menu drawer `MobileNav`, full-screen
-  `<SearchBox fullscreen>`, cart icon links to `/cart`), store filters in a "Sort and filter" drawer. Side drawers
-  use `components/Drawer.tsx` (native modal `<dialog>`).
+  `<SearchBox fullscreen>`, cart icon links to `/cart`), store filters in a "Sort and filter" drawer, filter pills
+  (`ActiveFilters.tsx`) open a bottom sheet instead of a dropdown. Drawers and sheets use `components/Drawer.tsx`
+  (native modal `<dialog>`, `side="left" | "bottom"`). Phones (below `sm`) list store products as
+  `ProductRowCard` rows; `useMediaQuery` picks the component when the markup differs, Tailwind classes otherwise.
 - Keep `docs/GO_NOTES.md` updated whenever a new Go idiom is introduced.
 - Git: commit after each working step with a clear conventional message (`feat:`, `fix:`, `chore:`, `docs:`).
 - Work in phases; stop after each phase and summarize what was built, how to run it, and decisions made.
