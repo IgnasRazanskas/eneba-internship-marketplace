@@ -69,6 +69,8 @@ Errors are returned as `{"error": "message"}` with a matching status code (400 f
 
 ## Deployment
 
+- Backend: https://marketplace-api-en6w.onrender.com/api/health
+
 | Part     | Host | Config |
 |----------|------|--------|
 | Frontend | Vercel (root directory `frontend`) | [frontend/vercel.json](frontend/vercel.json): `/api/*` is rewritten to the Render backend, everything else falls back to `index.html` |
