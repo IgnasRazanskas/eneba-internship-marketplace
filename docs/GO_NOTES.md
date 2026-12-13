@@ -48,6 +48,8 @@ file. This file grows as new idioms appear.
 | **Sentinel errors** `var ErrNotFound = errors.New("not found")` | A custom `NotFoundException` type. | `catalog/repo.go` |
 | **`errors.Is(err, ErrNotFound)`** | `catch (NotFoundException)`: also matches when wrapped. | `catalog/handler.go` |
 | **`errors.As(err, &pgErr)`** | `catch (PostgresException ex) when (ex.SqlState == "23505")`: finds an error of a given *type* in the wrap chain and gives you that typed value. (`errors.Is` compares with one specific value instead.) | `auth/repo.go` `CreateUser` |
+| **Custom error type** `type OutOfStockError struct{...}` + `func (e *OutOfStockError) Error() string` | A custom `Exception` subclass with extra properties. Any type with an `Error() string` method *is* an error (implicit interface). The handler gets the details back with `errors.As(err, &outOfStock)`. | `orders/model.go`, `orders/handler.go` |
+| **`switch { case errors.As(err, &x): ... case err != nil: ... }`** | A `catch` chain: one `case` per kind of error, the generic one last. | `orders/handler.go` `checkout` |
 | **`panic`** | An unrecoverable crash. Not used for normal errors. | — |
 
 ## Control flow and resources
@@ -73,6 +75,14 @@ file. This file grows as new idioms appear.
 | **`utf8.ValidString(s)`** | Checking for invalid UTF-8 bytes. A Go string can hold any bytes; Postgres rejects invalid UTF-8, so we check first and answer 400. | `normalizeQuery` |
 | **`strings.Join(strings.Fields(s), " ")`** | `string.Join(" ", s.Split((char[])null, RemoveEmptyEntries))`: trims and collapses whitespace. | `normalizeQuery` |
 | **`fmt.Sprintf("%[1]s = %[2]s", a, b)`** | `string.Format("{0} = {1}", a, b)`: `%[n]s` picks argument n, so one argument can be used several times. | `searchRank` |
+| **`key, value, ok := strings.Cut(line, "=")`** | `line.Split('=', 2)` with a check that there were two parts. | `config/dotenv.go` |
+| **`os.LookupEnv(key)`** vs `os.Getenv(key)` | `Environment.GetEnvironmentVariable(key) is null`: `LookupEnv` tells "not set" apart from "set to empty". | `config/dotenv.go` |
+
+## Pointers and slices
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`byOrder[id] = &orders[i]`**: a pointer to a slice element | A `ref` local to an array element: changing `byOrder[id].Items` changes `orders[i]`. Take such pointers only after the slice stops growing: `append` may move the elements to a new array, leaving old pointers behind. | `orders/repo.go` `attachItems` |
 
 ## Concurrency and lifetime
 
@@ -83,6 +93,12 @@ file. This file grows as new idioms appear.
 | **`go func() { ... }()`** | `Task.Run(() => ...)`. A goroutine is a very cheap thread. | graceful shutdown in `main.go` |
 | **`<-ctx.Done()`** | `await Task.Delay(Infinite, token)`: blocks until the context is cancelled. | `main.go` |
 | **`context.WithTimeout(...)` + `defer cancel()`** | `new CancellationTokenSource(TimeSpan)`, disposed at the end. | `healthHandler`, shutdown |
+| **`context.WithoutCancel(r.Context())`** | Passing `CancellationToken.None` instead of `HttpContext.RequestAborted` (but keeping the request's values): once keys are reserved, checkout finishes even if the buyer closes the tab. | `orders/handler.go` `checkout` |
+| **`sync.WaitGroup`** (`Add`, `Done`, `Wait`) | `await Task.WhenAll(tasks)`: waits until every goroutine has finished. | `TestConcurrentCheckoutForTheLastKey` |
+| **Closing a channel as a start signal**: goroutines block on `<-start`, then `close(start)` releases all of them at once | A `ManualResetEventSlim` / `TaskCompletionSource` every task awaits before running, so they really start together. | `orders/lifecycle_test.go` |
+| **Loop variables are per-iteration** (Go 1.22+): `for i, buyer := range buyers { go func() { use(i, buyer) }() }` is safe | Like C# 5+'s `foreach`: each closure captures its own copy. (Older Go shared one variable, a classic bug.) | `lifecycle_test.go` |
+| **`sync.Mutex`** `mu.Lock(); defer mu.Unlock()` | `lock (obj) { ... }`. | fake Stripe in `orders/payment_test.go` |
+| **`atomic.Int64`** `.Add(1)` | `Interlocked.Increment(ref n)`: a counter safe to bump from many goroutines. | `fixtureSeq` in `lifecycle_test.go` |
 | **net/http serves each request on its own goroutine** | ASP.NET Core's thread pool. Handlers must be safe to run in parallel. `pgxpool.Pool` is. | `main.go` |
 
 ## HTTP
@@ -100,6 +116,13 @@ file. This file grows as new idioms appear.
 | **`context.WithValue(ctx, key, id)` + `r.WithContext(ctx)`** | `HttpContext.Items["UserId"] = id` (or `HttpContext.User`): middleware attaches request-scoped data that the handler reads later. | `RequireUser` / `auth.UserID` |
 | **`http.SetCookie(w, &http.Cookie{HttpOnly: true, ...})`** | `Response.Cookies.Append(name, value, new CookieOptions { HttpOnly = true, ... })`. | `auth/session.go` |
 | **`json.NewDecoder(http.MaxBytesReader(...)).Decode(&dst)`** | `[FromBody]` model binding with a request size limit. `DisallowUnknownFields` makes a misspelled field a 400 instead of being ignored. | `httpx.ReadJSON` |
+| **`io.ReadAll(http.MaxBytesReader(...))`** | `await new StreamReader(Request.Body).ReadToEndAsync()` with a size cap. The webhook needs the raw bytes, because the signature is computed over exactly them. | `orders/payment.go` `stripeWebhook` |
+| **`&http.Client{Timeout: 20 * time.Second}`** + `http.NewRequestWithContext(ctx, ...)` + `client.Do(req)` | `new HttpClient { Timeout = TimeSpan.FromSeconds(20) }` + `SendAsync(request, token)`. One client is reused for all calls. | `stripe/client.go` |
+| **`url.Values{}` + `form.Set(k, v)` + `form.Encode()`** | `new FormUrlEncodedContent(dictionary)`: an `application/x-www-form-urlencoded` body, which is what Stripe's API takes. | `stripe/client.go` |
+| **`json.RawMessage`** | `JsonElement`: keeps a part of the JSON undecoded until you know what type it is (a webhook event's `data.object`). | `stripe/webhook.go` |
+| **Anonymous struct for one-off decoding** `var answer struct { Error struct { Message string } }` | An anonymous type / a private record used once: no need to name a type for a shape read in one place. | `stripe/client.go` `call` |
+| **`hmac.New(sha256.New, key)` + `hmac.Equal(a, b)`** | `new HMACSHA256(key).ComputeHash(...)` + `CryptographicOperations.FixedTimeEquals(a, b)`: the comparison takes the same time however many bytes match. | `stripe/webhook.go` |
+| **`httptest.NewServer(handler)`** | A fake HTTP server on a random local port, like WireMock.Net or `WebApplicationFactory`: tests point the Stripe client at it. | `stripe/stripe_test.go`, `orders/payment_test.go` |
 
 ## Database (pgx)
 
@@ -112,6 +135,10 @@ file. This file grows as new idioms appear.
 | **Go `[]string` → Postgres `text[]`** for `= ANY($1)` | Npgsql array parameters. | `buildFilter` |
 | **`pgx.ErrNoRows`** | `QuerySingle` throwing on "sequence contains no elements". | `ProductBySlug` |
 | **`INSERT ... RETURNING id`** + `QueryRow(...).Scan(&id)` | `ExecuteScalar` on `INSERT ... RETURNING id` (or `SCOPE_IDENTITY()` in SQL Server). | `auth/repo.go` `CreateUser` |
+| **`tx, err := pool.Begin(ctx)`; `defer tx.Rollback(ctx)`; pass `pgx.Tx` to helpers; `tx.Commit(ctx)`** | `await using var tx = await conn.BeginTransactionAsync()` passed to helper methods; any early `return` rolls back. | `orders/lifecycle.go` |
+| **`tag, err := tx.Exec(...)`; `tag.RowsAffected()`** | The `int` returned by `ExecuteNonQuery()`: how many rows the UPDATE changed (here: how many keys were reserved). | `reserveKeys` |
+| **Read all rows before the next query** in a transaction | Like a `DataReader` with MARS off: one connection runs one command at a time, so collect rows into a slice first. | `itemsToDeliver` |
+| **`make_interval(secs => $4)`** with a `float64` argument | Passing a `TimeSpan` as SQL `interval`: computed with the database clock, the same clock `now()` in the `sellable_keys` view uses. | `reserveKeys` |
 
 ## Testing
 
@@ -122,3 +149,8 @@ file. This file grows as new idioms appear.
 | **Table-driven tests**: a slice of anonymous structs + `t.Run(tt.name, ...)` | `[Theory]` with `[InlineData]` / `MemberData`: one test body, many named cases. | `TestParseListParamsSearch` |
 | **`t.Errorf` vs `t.Fatalf`** | `Errorf` records a failure and keeps going (like a soft assert); `Fatalf` stops this test case (like `Assert.Fail`). No assertion library needed. | `params_test.go` |
 | **`httptest.NewRecorder()` / `httptest.NewRequest(...)`** | `DefaultHttpContext` in ASP.NET Core unit tests: call a handler directly, with no server or network, and inspect the status, headers and cookies it wrote. | `auth/auth_test.go` |
+| **`func TestMain(m *testing.M)`** | `[AssemblyInitialize]` / an xUnit collection fixture: runs once around all tests of the package (create the test database, `m.Run()`, drop it). | `orders/lifecycle_test.go` |
+| **`t.Skipf(...)`** | `Skip.If(...)` / `[Fact(Skip = ...)]` decided at runtime: database tests skip when no database is reachable. | `testRepo` |
+| **`t.Helper()`** | Marks a helper so a failure is reported at the caller's line, not inside the helper. No direct C# equivalent. | fixtures in `lifecycle_test.go` |
+| **`t.Cleanup(func)`** | `IDisposable` on the test class: runs after the test (here: stops the fake server). | `stripe/stripe_test.go` |
+| **`t.Run(name, func)` for steps of one scenario** | Nested test cases: each subtest passes or fails on its own and shows by name in the output. | `TestExpiredReservation` |

@@ -34,8 +34,24 @@ npm run dev
 
 Open http://localhost:5173.
 
-No environment variables are needed locally: the backend falls back to the docker-compose database.
+No environment variables are needed to browse locally: the backend falls back to the docker-compose database.
 See [.env.example](.env.example) for the variables production uses.
+
+**To try checkout locally**, copy `.env.example` to `.env` (repository root, gitignored) and set
+`STRIPE_SECRET_KEY` to your Stripe **test-mode** secret key (`sk_test_...`). The backend reads `.env` in
+development only. Pay with card `4242 4242 4242 4242`, any future expiry date, any CVC. No webhook is needed locally:
+the success page confirms the payment with Stripe itself.
+
+### Tests
+
+```bash
+cd backend
+go test ./...
+```
+
+The database tests (orders, checkout, payments) create a throwaway database on the docker-compose server, apply
+all migrations and drop it afterwards, so `docker compose up -d` must be running. Without it they are skipped.
+`TEST_DATABASE_URL` points them at another server.
 
 ### Reset the database
 
@@ -101,10 +117,75 @@ How it works (`backend/internal/auth`):
 - **Protected endpoints** wrap their handler in `sessions.RequireUser(...)`, which answers 401 without a valid
   session and otherwise exposes the user id via `auth.UserID(ctx)`.
 - **Frontend**: the current user is one TanStack Query entry (`useCurrentUser`). `RequireAuth` guards routes
-  (currently `/orders`) and sends guests to `/login?next=<page>`; after signing in they return there. `next` only
+  (`/orders`, `/orders/:id`, `/checkout/*`) and sends guests to `/login?next=<page>`; after signing in they return there. `next` only
   accepts same-site paths, so the login page can't be abused as an open redirect.
 
-Errors are returned as `{"error": "message"}` with a matching status code (400 for bad params, 401, 404, 409, 500).
+### Cart, checkout and orders
+
+| Method | Path | Auth | Body → Response |
+|--------|------|------|-----------------|
+| POST | `/api/cart/quote` | — | `{"items": [{"offerId", "quantity"}]}` → `{"lines", "unavailableOfferIds", "itemCount", "totalCents"}`: current prices and stock |
+| POST | `/api/checkout` | user | `{"items": [...]}` → `201 {"orderId", "checkoutUrl"}`. 409 when out of stock (nothing reserved, nothing charged) |
+| POST | `/api/checkout/confirm` | user | `{"sessionId"}` → `{"orderId", "status"}`: checks the payment with Stripe and delivers the keys |
+| POST | `/api/orders/{id}/cancel` | owner | → `{"orderId", "status"}`: closes the payment page, releases the keys |
+| GET | `/api/orders` | user | → `{"items": [Order]}`, newest first, without keys |
+| GET | `/api/orders/{id}` | owner | → `Order` with the delivered keys |
+| POST | `/api/webhooks/stripe` | Stripe signature | Stripe events `checkout.session.completed` / `checkout.session.expired` |
+
+"owner": another user's order answers **404**, exactly like an order that doesn't exist, so order ids can't be probed.
+
+Errors are returned as `{"error": "message"}` with a matching status code (400 for bad params, 401, 404, 409, 500, 502
+when Stripe can't be reached, 503 when payments aren't configured).
+
+## Checkout and payments
+
+The cart lives in `localStorage` (it works for guests) and holds only offer ids and quantities. Prices always come
+from the server: the cart page asks `/api/cart/quote`, and checkout prices everything again.
+
+**Keys** move through `available → reserved → sold`. A reservation belongs to one order item and has an expiry
+(`reserved_until`, 40 minutes). **Orders** move from `pending` to `paid`, `cancelled` (payment page left or expired)
+or `failed` (the payment couldn't start, or a late payment was refunded).
+
+Step by step:
+
+1. **Checkout** (`POST /api/checkout`, sign-in required). One database transaction loads the offers' current prices,
+   creates a `pending` order with its items, and reserves the keys:
+   `SELECT ... FROM sellable_keys ... FOR UPDATE SKIP LOCKED`, then marks them `reserved`. If any line can't get
+   enough keys, the whole transaction is rolled back and the buyer gets a 409 *before* any payment.
+2. **Payment page**. The server creates a Stripe Checkout Session in EUR from the order's own amounts and sends the
+   browser there. The session closes after 31 minutes, and the reservation lasts 40, so a payment made at the last
+   second still finds its keys while the confirmation is on its way.
+3. **Confirmation**, from two directions, both ending in the same `FinalizeOrder`:
+   - the buyer returns to `/checkout/success?session_id=...` and the frontend calls `/api/checkout/confirm`. The
+     server doesn't trust the URL: it asks the Stripe API whether that session is paid;
+   - Stripe calls `POST /api/webhooks/stripe`, signed with HMAC-SHA256; the signature and its timestamp are checked.
+
+   `FinalizeOrder` locks the order row, so concurrent calls run one after another, and a second call sees `paid` and
+   does nothing. It turns the reserved keys into `sold` and the order into `paid` in one transaction.
+4. **Keys**: the order page shows them masked, with *Reveal* and *Copy*. Only `sold` keys are ever returned.
+
+**Cancelling**: Stripe's back link opens `/checkout/cancel`, which calls `/api/orders/{id}/cancel`. The server first
+tells Stripe to expire the session, so it can't be paid any more, then releases the keys. If Stripe says the session
+was already paid, the order is delivered instead. An expired payment page (webhook `checkout.session.expired`) is
+handled the same way. Starting a new checkout cancels the buyer's earlier unpaid one, so pressing Back on the payment
+page doesn't leave the buyer's own keys blocked.
+
+**Lazy expiry, no cron**: the `sellable_keys` view (migration `0004`) counts a reservation past its expiry as
+available. Stock counts and new reservations read that view, so an abandoned checkout's keys are simply taken by the
+next buyer. Pending orders are also refreshed from Stripe when their owner opens them.
+
+**Late payment edge case**: if the confirmation arrives after the reservation expired *and* another buyer took the
+keys, `FinalizeOrder` reserves replacements from the same offer. If the offer sold out, the order becomes `failed` and
+the payment is refunded through the Stripe API (idempotent per payment).
+
+Stripe is called with a small hand-written client (`backend/internal/stripe`, four REST calls plus webhook signature
+checking) rather than the SDK, so every line of the payment path can be read and explained. The server refuses to
+start with a live key: test mode only.
+
+Tests (`backend/internal/orders/*_test.go`) cover two buyers racing for the last key, `FinalizeOrder` called twice and
+concurrently, out of stock (including rollback of a multi-line cart), expired reservations being resold, release
+never undoing a payment, order privacy over HTTP, and the whole payment flow end to end against a fake Stripe server
+(success page, webhook with forged and repeated deliveries, cancel, expiry, refund).
 
 ## Deployment
 
@@ -116,7 +197,8 @@ Errors are returned as `{"error": "message"}` with a matching status code (400 f
 | Frontend | Vercel (root directory `frontend`) | [frontend/vercel.json](frontend/vercel.json): `/api/*` is rewritten to the Render backend, everything else falls back to `index.html` |
 | Backend  | Render, Docker, free tier | [render.yaml](render.yaml) + [backend/Dockerfile](backend/Dockerfile); health check `/api/health` |
 | Database | Neon Postgres, free tier | `DATABASE_URL` set in the Render dashboard |
-| Secrets  | Render dashboard | `JWT_SECRET` is generated by Render (`generateValue` in render.yaml), never copied anywhere |
+| Secrets  | Render dashboard | `JWT_SECRET` is generated by Render (`generateValue` in render.yaml), never copied anywhere. `STRIPE_SECRET_KEY` (test mode) and `STRIPE_WEBHOOK_SECRET` are entered in the dashboard |
+| Payments | Stripe, test mode | Webhook endpoint `https://marketplace-api-en6w.onrender.com/api/webhooks/stripe` with events `checkout.session.completed` and `checkout.session.expired` |
 
 The browser only ever talks to the Vercel domain. Vercel forwards `/api/*` to Render, so cookies are
 same-origin and no CORS setup is needed. Migrations and seed data run automatically when the backend starts.

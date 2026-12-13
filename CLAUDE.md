@@ -45,7 +45,8 @@ currency switchers, notifications / live feed, seller dashboard, social login (G
 | Local dev | `docker-compose.yml` runs Postgres 16 on host port **5433**; Vite dev server proxies `/api/*` to Go on :8080 |
 | Deploy    | Vercel (frontend, rewrites `/api/*` → Render so cookies stay same-origin), Render Docker free tier (backend), Neon (Postgres) |
 
-Config only via env vars. Commit `.env.example`, never `.env`. `APP_ENV=production` (set in the Dockerfile and
+Config only via env vars (in development the backend also reads a gitignored `.env` in the repo root; real env
+vars win). Commit `.env.example`, never `.env`. `APP_ENV=production` (set in the Dockerfile and
 `render.yaml`) makes missing required config a startup error instead of falling back to local defaults.
 
 ## Repository layout
@@ -70,19 +71,32 @@ docs/                        ASSIGNMENT.md, GO_NOTES.md (Go ↔ C# idioms)
 
 `users`, `products` (slug, name, description, platform, region, type, genre, cover_url, release_date),
 `sellers` (name, rating), `offers` (product_id, seller_id, price_cents, old_price_cents?),
-`product_keys` (offer_id, code, status available|sold, order_item_id), `orders` (user_id, status
-pending|paid|failed, total_cents), `order_items` (order_id, offer_id, unit_price_cents, quantity),
-`homepage_blocks` (position, type, title, config jsonb, enabled), `banners`.
+`product_keys` (offer_id, code, status available|reserved|sold, order_item_id, reserved_until), `orders` (user_id,
+status pending|paid|cancelled|failed, total_cents, stripe_session_id, checkout_url), `order_items` (order_id,
+offer_id, unit_price_cents, quantity), `homepage_blocks` (position, type, title, config jsonb, enabled), `banners`.
+View `sellable_keys` = available keys + reservations past `reserved_until` (the one definition of "in stock").
 View `product_listing` = product + cheapest in-stock offer price + offer count + units sold.
 
 ## Key rules
 
 - **Money is integer cents** everywhere (DB, Go `int64`, JSON). Format only in the UI.
 - **Server never trusts client prices**: checkout receives offer IDs + quantities; the server computes the total.
-- **Cart lives in localStorage** (works for guests). Checkout requires sign-in and sends the cart to the server.
-- **Key delivery is atomic**: one transaction locks available keys (`FOR UPDATE SKIP LOCKED`), marks them sold,
-  attaches them to order items, marks the order paid. Two buyers can never get the same key; out of stock
-  fails cleanly.
+- **Cart lives in localStorage** (works for guests; `features/cart/cart.ts`, `useSyncExternalStore`), offer ids and
+  quantities only. The cart page prices it with `POST /api/cart/quote`. Checkout requires sign-in.
+- **Order lifecycle** (`backend/internal/orders/lifecycle.go`, one transaction each): `CreatePendingOrder` prices
+  from the DB, creates a pending order and reserves keys from `sellable_keys` with `FOR UPDATE SKIP LOCKED`
+  (out of stock → `*OutOfStockError`, everything rolled back, 409 before any payment); `FinalizeOrder` (lock order
+  row → reserved keys sold → order paid; idempotent; re-reserves keys lost to expiry, else `failed` + refund);
+  `ReleaseOrder` (pending only → keys available, order cancelled/failed). Reservations last 40 min, the Stripe
+  session 31 min. Lazy expiry: no cron, `sellable_keys` treats expired reservations as available.
+- **Payments** (`orders/payment.go`): every path that learns about a payment (webhook, success page confirm, cancel,
+  opening a pending order) ends in `applySession`, which is the only place that maps a Stripe session state to
+  Finalize/Release. Stripe is called through `internal/stripe`, a small hand-written REST client (create, get and
+  expire session, refund, webhook HMAC check). Test mode only: config refuses non-`sk_test_`/`rk_test_` keys. A new
+  checkout cancels the buyer's earlier unpaid one. Stripe keys come from `.env` locally (loaded in development only,
+  `config/dotenv.go`) and from the Render dashboard in production.
+- **DB tests** use `internal/testdb` (a throwaway database on the docker-compose server, migrated, dropped
+  afterwards; skipped if unreachable). Payment flow tests run the real handlers against a fake Stripe `httptest` server.
 - **Search** (`backend/internal/catalog/search.go`): accent-folded lowercase names (`search_normalize()`,
   migration 0003); match = name contains the query OR `word_similarity >= 0.5` (typos; skipped for queries under
   3 chars); ranked exact > prefix > word-start > contains > fuzzy, then closeness and popularity.
@@ -94,7 +108,7 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
   `mux.HandleFunc("GET /api/orders", sessions.RequireUser(h.list))` and read the user with `auth.UserID(r.Context())`;
   pass the `*auth.Sessions` built in `main.go` into the feature's handler. `GET /api/auth/me` answers
   `{"user": null}` for guests (not 401). Frontend: `useCurrentUser()` is the only source of "who is signed in";
-  protected pages go inside the `<RequireAuth />` route in `App.tsx`; per-user query keys start with `"account"`
+  protected pages go inside the `<RequireAuth />` route in `App.tsx` (orders, checkout return pages); per-user query keys start with `"account"`
   (e.g. `["account", "orders"]`) so `useLogout` clears them; links to sign in use `authPath("/login", here)`.
 - **Homepage**: `GET /api/homepage` returns the ordered, enabled blocks from `homepage_blocks`. Each block type has
   its own backend package + endpoint (`/api/blocks/hero-banner`, `/api/blocks/best-sellers`, `/api/blocks/deals`, …).
@@ -131,8 +145,12 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
 5. **Auth** ✅ (done 2026-12-13): `internal/auth` (register/login/logout/me, bcrypt, HS256 JWT in an httpOnly
    `session` cookie, `JWT_SECRET` generated by Render), `/login` + `/register` on an Eneba-style auth layout,
    header account menu, `RequireAuth` route guard with `?next=` return, `/orders` as a protected empty state.
-6. **Cart + checkout + Stripe**: localStorage cart, server-side order creation, Stripe Checkout (test mode),
-   webhook/confirmation → atomic key delivery, order history.
+6. **Cart + checkout + Stripe** ✅ (done 2026-12-13): localStorage cart + header badge, `/cart` page (server-priced
+   quote, stock warnings, sign-in box), `POST /api/checkout` (pending order + key reservation), Stripe Checkout
+   (EUR, card, test mode), confirmation via success page and signed webhook → idempotent `FinalizeOrder`, cancel
+   and expiry release keys, `/orders` history + `/orders/:id` with reveal/copy keys, migration `0004_checkout.sql`.
+   Production needs `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in the Render dashboard and the Stripe webhook
+   endpoint `https://marketplace-api-en6w.onrender.com/api/webhooks/stripe`.
 7. **Homepage blocks**: `/api/homepage` + per-block packages/endpoints, frontend block registry.
 8. **Styling pass**: match Eneba look across all pages, loading/empty/error states.
 9. **Wrap-up**: chat log export, final README, scope justification.
