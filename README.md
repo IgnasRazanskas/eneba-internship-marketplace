@@ -4,6 +4,9 @@
 
 **Live: https://eneba-internship-marketplace.vercel.app**
 
+**Test account** (shared, public on purpose; also shown on the sign-in page): `test@example.com` / `keyhub-test`.
+Pay with the Stripe test card `4242 4242 4242 4242`, any future expiry date, any CVC.
+
 A digital-goods marketplace (game keys, gift cards, DLC, subscriptions) in the style of eneba.com,
 built for an internship assignment ([docs/ASSIGNMENT.md](docs/ASSIGNMENT.md)).
 
@@ -142,6 +145,9 @@ How it works (`backend/internal/auth`):
 - **Session** = a JWT (HS256, user id + 7-day expiry) signed with `JWT_SECRET`, stored in a cookie that is
   `HttpOnly` (JavaScript can't read it), `SameSite=Lax` (not sent with cross-site POSTs, which blocks CSRF) and
   `Secure` in production. Nothing is stored server-side; signing out deletes the cookie.
+- **Test account**: migration `0007_test_account.sql` creates `test@example.com` (password `keyhub-test`, stored
+  as a bcrypt hash) so reviewers can check out without registering; `TEST_ACCOUNT` in `frontend/src/config.ts`
+  shows it on the sign-in page.
 - **Protected endpoints** wrap their handler in `sessions.RequireUser(...)`, which answers 401 without a valid
   session and otherwise exposes the user id via `auth.UserID(ctx)`.
 - **Frontend**: the current user is one TanStack Query entry (`useCurrentUser`). `RequireAuth` guards routes

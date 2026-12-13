@@ -75,7 +75,10 @@ docs/                        ASSIGNMENT.md, GO_NOTES.md (Go ↔ C# idioms)
 status pending|paid|cancelled|failed, total_cents, stripe_session_id, checkout_url), `order_items` (order_id,
 offer_id, unit_price_cents, quantity), `homepage_blocks` (position, type, title, config jsonb, enabled), `banners`.
 View `sellable_keys` = available keys + reservations past `reserved_until` (the one definition of "in stock").
-View `product_listing` = product + cheapest in-stock offer price + offer count + units sold.
+View `product_listing` = product + cheapest in-stock offer price + offer count + units sold + that cheapest
+offer's id and stock (`bestOffer` on every product summary, for the product cards' "Add to cart").
+Migration 0007 seeds a public **test account** `test@example.com` / `keyhub-test` (shown on the sign-in page via
+`TEST_ACCOUNT` in `frontend/src/config.ts`); it is deliberately public, not a secret.
 
 ## Key rules
 
