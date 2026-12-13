@@ -30,8 +30,8 @@
   --color-offer-hover: rgb(0 0 0 / 0.24);
   /* Checkout pages (cart, payment return pages) have their own look, like Eneba's checkout. */
   --color-checkout-header: #3a1593; /* the checkout header bar with the steps */
-  --color-checkout-panel: #3b1691;  /* boxes: my cart, delivery, summary */
-  --color-checkout-line: #2c0e76;   /* a cart line inside the cart box */
+  --color-checkout-panel: #351183;  /* boxes: my cart, delivery, summary */
+  --color-checkout-line: #2f0f73;   /* a cart line inside the cart box */
   --color-popover: #4c1cb8;        /* dropdown panels (search suggestions) */
   --color-popover-hover: #3b1294;   /* highlighted dropdown row */
   --color-field: rgb(255 255 255 / 0.08); /* input backgrounds on purple */
