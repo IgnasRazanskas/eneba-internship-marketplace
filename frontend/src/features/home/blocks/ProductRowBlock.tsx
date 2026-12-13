@@ -39,7 +39,7 @@ function ProductRowBlock({ block, fetchRow }: BlockProps & { fetchRow: FetchRow 
           <div className="mt-8 flex justify-center">
             <Link
               to={query.data.viewAllUrl}
-              className="min-w-48 rounded-button border border-text px-6 py-2 text-center text-sm font-bold hover:bg-text hover:text-card"
+              className="min-w-48 rounded-button border border-text px-6 py-2 text-center text-sm font-bold hover:border-accent"
             >
               View all
               {block.title && <span className="sr-only"> {block.title}</span>}

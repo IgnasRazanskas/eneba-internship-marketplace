@@ -134,7 +134,7 @@ function CartPanelContent({ items, quote, updating, onClose }: ContentProps) {
             type="button"
             onClick={checkout.start}
             disabled={blocked || updating || checkout.isPending}
-            className="rounded-button border border-text py-2.5 font-bold hover:bg-text hover:text-card disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-button border border-text py-2.5 font-bold hover:border-accent disabled:cursor-not-allowed disabled:border-text disabled:opacity-60"
           >
             {checkout.signedIn ? "Check out now" : "Sign in to check out"}
           </button>

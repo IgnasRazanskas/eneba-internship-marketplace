@@ -54,7 +54,7 @@ export function KeyCode({ code, label }: { code: string; label: string }) {
           type="button"
           onClick={() => setRevealed((v) => !v)}
           aria-pressed={revealed}
-          className="rounded-button border border-text px-3 py-1.5 text-sm font-bold hover:bg-text hover:text-card"
+          className="rounded-button border border-text px-3 py-1.5 text-sm font-bold hover:border-accent"
         >
           {revealed ? "Hide" : "Reveal"}
         </button>

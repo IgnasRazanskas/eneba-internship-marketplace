@@ -65,7 +65,7 @@ export function CheckoutCancelPage() {
           >
             Back to cart
           </Link>
-          <Link to="/store" className="rounded-button border border-text px-5 py-2.5 font-bold hover:bg-text hover:text-card">
+          <Link to="/store" className="rounded-button border border-text px-5 py-2.5 font-bold hover:border-accent">
             Continue shopping
           </Link>
         </div>

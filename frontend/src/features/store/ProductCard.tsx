@@ -26,7 +26,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 
         <Link
           to={href}
-          className="mt-3 rounded-button border border-text py-2 text-center text-sm font-bold hover:bg-text hover:text-card"
+          className="mt-3 rounded-button border border-text py-2 text-center text-sm font-bold hover:border-accent"
         >
           View offers
         </Link>

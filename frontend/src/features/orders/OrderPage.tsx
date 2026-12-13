@@ -149,7 +149,7 @@ function PendingPanel({ order }: { order: Order }) {
           type="button"
           onClick={() => cancel.mutate()}
           disabled={cancel.isPending}
-          className="rounded-button border border-text px-5 py-2 font-bold text-text hover:bg-text hover:text-card disabled:opacity-60"
+          className="rounded-button border border-text px-5 py-2 font-bold text-text hover:border-accent disabled:border-text disabled:opacity-60"
         >
           {cancel.isPending ? "Cancelling…" : "Cancel order"}
         </button>
