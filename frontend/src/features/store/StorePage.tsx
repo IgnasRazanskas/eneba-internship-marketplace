@@ -4,6 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 
 import { fetchProducts, type ProductListResponse } from "../../api/catalog";
 import { Drawer } from "../../components/Drawer";
+import { ActiveFilters } from "./ActiveFilters";
 import { activeFilterCount, FilterSidebar, SortRadios } from "./FilterSidebar";
 import { Pagination } from "./Pagination";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard";
@@ -50,6 +51,7 @@ export function StorePage() {
         <FilterSidebar facets={data.facets} params={params} className="hidden lg:flex" />
 
         <section aria-label="Products" className={query.isPlaceholderData ? "opacity-60 transition-opacity" : ""}>
+          <ActiveFilters facets={data.facets} params={params} />
           <Toolbar data={data} params={params} onOpenFilters={() => setFiltersOpen(true)} />
 
           {data.items.length === 0 ? (
@@ -148,11 +150,6 @@ function Toolbar({ data, params, onOpenFilters }: ToolbarProps) {
         <span className="text-text-muted">
           {params.searchQuery ? "Search results" : "Results"}: <strong className="text-text">{data.total}</strong>
         </span>
-        {params.hasFilters && (
-          <button className="font-semibold text-accent hover:underline" onClick={params.clearFilters}>
-            Clear all
-          </button>
-        )}
       </div>
 
       <div className="flex items-center gap-4">

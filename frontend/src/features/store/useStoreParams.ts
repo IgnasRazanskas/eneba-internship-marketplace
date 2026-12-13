@@ -4,10 +4,12 @@ import { useSearchParams } from "react-router";
 // a refresh, can be shared as a link, and work with the browser's back button.
 // The param names are the same as the API's, so the URL can be forwarded to /api/products as-is.
 const API_PARAMS = ["q", "platform", "region", "type", "minPrice", "maxPrice", "sort", "page"];
-// The search text counts as a filter: "Clear all" removes it too.
-const FILTER_PARAMS = ["q", "platform", "region", "type", "minPrice", "maxPrice"];
+// The filters "Clear all" removes. The search text isn't one of them: it has its own chip to remove it.
+const FILTER_PARAMS = ["platform", "region", "type", "minPrice", "maxPrice"];
 
 export type ListParam = "platform" | "region" | "type";
+/** A filter group as the sidebar and the filter pills show it: one list, or the price range. */
+export type FilterGroup = ListParam | "price";
 
 export function useStoreParams() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,6 +48,11 @@ export function useStoreParams() {
     update({ [key]: next.join(",") });
   }
 
+  /** Removes one group's filters, e.g. every ticked platform, or both price bounds. */
+  function clearGroup(group: FilterGroup) {
+    update(group === "price" ? { minPrice: null, maxPrice: null } : { [group]: null });
+  }
+
   function clearFilters() {
     update(Object.fromEntries(FILTER_PARAMS.map((key) => [key, null])));
   }
@@ -64,6 +71,7 @@ export function useStoreParams() {
     selected,
     toggle,
     clearFilters,
+    clearGroup,
     setSort: (sort: string) => update({ sort }),
     setPage: (page: number) => update({ page: page > 1 ? String(page) : null }),
     setPriceRange: (min: number | null, max: number | null) =>
