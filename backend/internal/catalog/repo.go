@@ -26,19 +26,25 @@ func NewRepo(db *pgxpool.Pool) *Repo {
 // CollectSummaries, so every product card in the API has the same shape and labels.
 const SummaryColumns = `
 	id, slug, name, platform, region, type, genre, cover_url,
-	to_char(release_date, 'YYYY-MM-DD'), min_price_cents, min_old_price_cents, offer_count`
+	to_char(release_date, 'YYYY-MM-DD'), min_price_cents, min_old_price_cents, offer_count,
+	best_offer_id, best_offer_stock`
 
 // scanSummary reads one row selected with SummaryColumns.
 // pgx.Row is an interface satisfied by both a single QueryRow result and a row of Query.
 func scanSummary(row pgx.Row) (ProductSummary, error) {
 	var s ProductSummary
 	var platform, region, productType string
+	var bestOfferID, bestOfferStock *int64 // both NULL when the product is out of stock
 	err := row.Scan(
 		&s.ID, &s.Slug, &s.Name, &platform, &region, &productType, &s.Genre, &s.CoverURL,
 		&s.ReleaseDate, &s.MinPriceCents, &s.MinOldPriceCents, &s.OfferCount,
+		&bestOfferID, &bestOfferStock,
 	)
 	if err != nil {
 		return s, err
+	}
+	if bestOfferID != nil && bestOfferStock != nil {
+		s.BestOffer = &OfferRef{ID: *bestOfferID, Stock: *bestOfferStock}
 	}
 	s.Platform = findOption(platforms, platform)
 	s.Region = findOption(regions, region)

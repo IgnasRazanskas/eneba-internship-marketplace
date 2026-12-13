@@ -37,6 +37,15 @@ type ProductSummary struct {
 	MinPriceCents    *int64  `json:"minPriceCents"`    // cheapest offer with stock; nil = out of stock
 	MinOldPriceCents *int64  `json:"minOldPriceCents"` // that offer's old price, if it's a deal
 	OfferCount       int     `json:"offerCount"`       // offers that have stock
+	// BestOffer is the cheapest offer with stock, for the "Add to cart" button on product cards.
+	// nil (JSON null) when the product is out of stock.
+	BestOffer *OfferRef `json:"bestOffer"`
+}
+
+// OfferRef identifies an offer and how many keys of it can be bought right now.
+type OfferRef struct {
+	ID    int64 `json:"id"`
+	Stock int64 `json:"stock"`
 }
 
 // ProductDetail is everything the product page needs.

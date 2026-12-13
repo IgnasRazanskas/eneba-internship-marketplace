@@ -105,6 +105,10 @@ type productRow struct {
 		ReleaseDate      *string `json:"releaseDate"`
 		MinPriceCents    *int64  `json:"minPriceCents"`
 		MinOldPriceCents *int64  `json:"minOldPriceCents"`
+		BestOffer        *struct {
+			ID    int64 `json:"id"`
+			Stock int64 `json:"stock"`
+		} `json:"bestOffer"`
 	} `json:"items"`
 	ViewAllURL string `json:"viewAllUrl"`
 }
@@ -127,6 +131,10 @@ func TestProductRowBlocks(t *testing.T) {
 			for _, p := range row.Items {
 				if p.MinPriceCents == nil {
 					t.Errorf("%s is out of stock, blocks only show products that can be bought", p.Slug)
+				}
+				// The card's "Add to cart" button adds this offer.
+				if p.BestOffer == nil || p.BestOffer.ID <= 0 || p.BestOffer.Stock <= 0 {
+					t.Errorf("%s: bestOffer = %+v, want the cheapest offer with stock", p.Slug, p.BestOffer)
 				}
 			}
 
