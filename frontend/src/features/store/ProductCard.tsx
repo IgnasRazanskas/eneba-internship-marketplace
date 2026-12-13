@@ -23,14 +23,15 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 
   return (
     <article className="group flex w-full flex-col overflow-hidden rounded-card border border-transparent bg-card transition-colors hover:border-border-strong">
-      <Link to={href} className="relative block" tabIndex={-1} aria-hidden="true">
+      <Link to={href} className="block" tabIndex={-1} aria-hidden="true">
         <ProductCover product={product} />
-        <span className="absolute inset-x-0 bottom-0 bg-card/80 py-1 text-center text-xs font-semibold">
-          {product.platform.label}
-        </span>
       </Link>
 
       <div className={`relative flex flex-1 flex-col gap-1 bg-card p-3 transition-transform duration-200 ${reveal}`}>
+        {/* The platform strip sits on top of the panel, over the cover's bottom edge, so it moves up with it. */}
+        <span className="absolute inset-x-0 bottom-full bg-card/80 py-1 text-center text-xs font-semibold">
+          {product.platform.label}
+        </span>
         <Link to={href} className="line-clamp-2 min-h-10 text-sm font-bold hover:underline">
           {product.name}
         </Link>
