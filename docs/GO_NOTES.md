@@ -1,0 +1,90 @@
+# Go notes for a C# developer
+
+Every Go idiom used in this codebase, mapped to what you'd write in C#. Each entry points to a real
+file. This file grows as new idioms appear.
+
+## Project structure
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **Module** (`go.mod`, `module marketplace`) | A solution plus its NuGet references. Imports are paths inside the module: `marketplace/internal/catalog`. | `backend/go.mod` |
+| **Package** = a folder; every file in it shares one namespace | A namespace + assembly in one. No `using` per file for same-package code. | `internal/catalog/*.go` |
+| **`internal/`** folder | `internal` access modifier at assembly level: code outside `backend/` can't import it. | `backend/internal/` |
+| **Capitalized = public, lowercase = private** (to the package) | `public` vs `internal`/`private`. `NewRepo` is exported, `scanSummary` is not. | everywhere |
+| **`cmd/api/main.go`** with `package main` + `func main()` | `Program.cs` with `static void Main`. | `cmd/api/main.go` |
+| **`//go:embed *.sql`** | Embedded resources (`<EmbeddedResource>`), read via `embed.FS`. | `migrations/embed.go` |
+
+## Types
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`struct`** | A `class`/`record` with fields only. Methods are declared outside it. | `catalog/model.go` |
+| **Method with receiver** `func (r *Repo) ListProducts(...)` | An instance method; `r` is `this`. `*Repo` = method can mutate / avoids copying. | `catalog/repo.go` |
+| **Constructor function** `NewRepo(db) *Repo` | A constructor. Go has none built in, so `NewX` is the convention. | `catalog/repo.go` |
+| **Dependency passing** `catalog.NewHandler(catalog.NewRepo(pool))` | Constructor injection, wired by hand in `main` instead of a DI container. | `cmd/api/main.go` |
+| **Struct tags** `` `json:"minPriceCents"` `` | `[JsonPropertyName("minPriceCents")]`. | `catalog/model.go` |
+| **Pointer as nullable** `*int64`, `*string` | `long?`, `string?`. `nil` → JSON `null`, SQL `NULL` scans into `nil`. | `ProductSummary.MinPriceCents` |
+| **Zero values**: `0`, `""`, `false`, `nil` | `default(T)`. Variables are never "unassigned". | `var total int` in `repo.go` |
+| **Embedding** `type ProductDetail struct { ProductSummary; ... }` | Like inheriting fields from a base class. The JSON flattens the embedded fields into the same object. | `catalog/model.go` |
+| **Slices** `[]Offer` | `List<Offer>`. `append(s, x)` returns the (maybe re-allocated) slice, so you always reassign. | `repo.go` |
+| **nil slice vs empty slice** | `nil` slice → JSON `null`; `[]Offer{}` → `[]`. We initialise to empty so the frontend always gets arrays. | `repo.go` |
+| **Maps** `map[string]int{}` | `Dictionary<string,int>`. Missing key returns the zero value (`counts["x"]` → 0), no exception. | `repo.go` `facet()` |
+| **`any`** | `object`. | `httpx.WriteJSON(v any)`, `sqlFilter.args []any` |
+| **Interfaces are implicit** | No `: IFoo`. A type satisfies an interface just by having the methods. `pgx.Row` (has `Scan`) is satisfied by both `QueryRow`'s result and `Rows`. | `scanSummary(row pgx.Row)` |
+| **`const` block** | `const` fields. | `catalog/filters.go`, `params.go` |
+
+## Errors (the biggest difference)
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **Errors are return values**: `items, total, err := repo.ListProducts(...)` then `if err != nil { return ... }` | Exceptions. Go makes the failure path explicit at every call. | everywhere |
+| **Wrapping** `fmt.Errorf("count products: %w", err)` | `throw new X("count products", inner)`: adds context, keeps the original as `InnerException`. | `repo.go` |
+| **Sentinel errors** `var ErrNotFound = errors.New("not found")` | A custom `NotFoundException` type. | `catalog/repo.go` |
+| **`errors.Is(err, ErrNotFound)`** | `catch (NotFoundException)`: also matches when wrapped. | `catalog/handler.go` |
+| **`panic`** | An unrecoverable crash. Not used for normal errors. | — |
+
+## Control flow and resources
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`defer rows.Close()`** | `using var rows = ...` / `finally`. Runs when the function returns, however it returns. | `repo.go` |
+| **`defer tx.Rollback(ctx)` + `tx.Commit(ctx)`** | `using var tx = BeginTransaction(); ...; tx.Commit();`: dispose rolls back if commit never happened. | `database/migrate.go` |
+| **`for rows.Next() { rows.Scan(&a, &b) }`** | `while (reader.Read()) { a = reader.GetX(0); }`. `&a` passes a pointer so `Scan` can write into it, like `out`. | `repo.go` |
+| **Multiple return values** `(T, error)` | `out` params or tuples `(T, Exception?)`. | everywhere |
+| **`if v, err := f(); err != nil {}`** | Declares variables scoped to the `if`, like `if (TryX(out var v))`. | `params.go` |
+| **Only `for`, no `while`** | `for cond {}` is `while (cond)`, `for {}` is `while (true)`. | `for rows.Next()` in `repo.go` |
+| **`for _, name := range names`** | `foreach (var name in names)`. `range` yields `(index, value)`; `_` discards the index. | `database/migrate.go` |
+
+## Concurrency and lifetime
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`context.Context`** as first param | `CancellationToken` (plus deadlines and request-scoped values). Each HTTP request has `r.Context()`, cancelled if the client disconnects. | everywhere |
+| **`signal.NotifyContext(ctx, os.Interrupt, SIGTERM)`** | `IHostApplicationLifetime.ApplicationStopping`: a token cancelled on Ctrl+C or shutdown. | `cmd/api/main.go` |
+| **`go func() { ... }()`** | `Task.Run(() => ...)`. A goroutine is a very cheap thread. | graceful shutdown in `main.go` |
+| **`<-ctx.Done()`** | `await Task.Delay(Infinite, token)`: blocks until the context is cancelled. | `main.go` |
+| **`context.WithTimeout(...)` + `defer cancel()`** | `new CancellationTokenSource(TimeSpan)`, disposed at the end. | `healthHandler`, shutdown |
+| **net/http serves each request on its own goroutine** | ASP.NET Core's thread pool. Handlers must be safe to run in parallel. `pgxpool.Pool` is. | `main.go` |
+
+## HTTP
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`http.ServeMux`** with `"GET /api/products/{slug}"` (Go 1.22+) | Minimal APIs: `app.MapGet("/api/products/{slug}", ...)`. | `catalog/handler.go` |
+| **`r.PathValue("slug")`** | A route parameter `string slug`. | `handler.go` |
+| **`r.URL.Query().Get("sort")`** | `[FromQuery] string sort` / `Request.Query["sort"]`. | `catalog/params.go` |
+| **Handler** `func(w http.ResponseWriter, r *http.Request)` | `async Task Handle(HttpContext ctx)`: you write the status and body yourself. | `handler.go` |
+| **Middleware** `func LogRequests(next http.Handler) http.Handler` | `app.Use(async (ctx, next) => { ...; await next(); })`. | `httpx/middleware.go` |
+| **Wrapping `ResponseWriter` to capture the status** | A custom `HttpResponse` decorator. | `statusRecorder` |
+| **Closures returning handlers** `healthHandler(pool) http.HandlerFunc` | A lambda capturing `pool`. | `main.go` |
+
+## Database (pgx)
+
+| Go | C# equivalent | Where |
+|----|---------------|-------|
+| **`pgxpool.Pool`** | `NpgsqlDataSource`: a thread-safe connection pool, created once and shared. | `database/database.go` |
+| **`pool.QueryRow(ctx, sql, args...).Scan(&x)`** | `ExecuteScalar` / Dapper `QuerySingle`. | `repo.go` |
+| **`$1, $2` placeholders** | `@p1` parameters in Npgsql. Never concatenate user input. | `catalog/filters.go` |
+| **`args...`** (spread a slice into variadic params) | `params object[] args`. | `r.db.Query(ctx, sql, f.args...)` |
+| **Go `[]string` → Postgres `text[]`** for `= ANY($1)` | Npgsql array parameters. | `buildFilter` |
+| **`pgx.ErrNoRows`** | `QuerySingle` throwing on "sequence contains no elements". | `ProductBySlug` |

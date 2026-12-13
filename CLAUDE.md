@@ -100,7 +100,7 @@ View `product_listing` = product + cheapest in-stock offer price + offer count +
 
 ## Phases
 
-1. **Scaffold**: repo layout, docker-compose Postgres, migrations + seed, Go API (`/api/health`,
+1. **Scaffold** ✅ (done 2026-12-13): repo layout, docker-compose Postgres, migrations + seed, Go API (`/api/health`,
    `/api/products` with filters/sort/pagination, `/api/products/{slug}` with offers + sellers), Vite app with layout
    shell and basic store page, README.
 2. **Search**: `q` on product list with ranking, `/api/search/suggest`, header search dropdown, search results page.
