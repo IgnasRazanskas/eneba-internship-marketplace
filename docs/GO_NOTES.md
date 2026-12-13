@@ -33,6 +33,9 @@ file. This file grows as new idioms appear.
 | **"comma ok" lookup** `guide, ok := activationGuides[platform]` | `TryGetValue`: `ok` says whether the key was there, so a missing key and a zero value can be told apart. | `catalog/guides.go` |
 | **Elided types in literals** `map[string]Activation{"steam": {Summary: ...}}` | Like target-typed `new()` in C#: inside a map or slice literal the element type is known, so `{...}` is enough. | `catalog/guides.go` |
 | **`any`** | `object`. | `httpx.WriteJSON(v any)`, `sqlFilter.args []any` |
+| **Type assertion** `id, ok := v.(int64)` | `if (v is long id)`: converts an `any` back to a concrete type; `ok` is false (and `id` is 0) instead of throwing when it isn't one. | `auth.UserID` |
+| **Package-level `var` with an initializer** `var dummyHash, _ = hashPassword(...)` | A `static readonly` field: computed once when the program starts. | `auth/password.go` |
+| **Empty struct as a unique key** `type contextKey struct{}` | A `private static readonly object Key = new()`: a key no other package can create, so nobody can collide with it. | `auth/session.go` |
 | **Interfaces are implicit** | No `: IFoo`. A type satisfies an interface just by having the methods. `pgx.Row` (has `Scan`) is satisfied by both `QueryRow`'s result and `Rows`. | `scanSummary(row pgx.Row)` |
 | **`const` block** | `const` fields. | `catalog/filters.go`, `params.go` |
 
@@ -44,6 +47,7 @@ file. This file grows as new idioms appear.
 | **Wrapping** `fmt.Errorf("count products: %w", err)` | `throw new X("count products", inner)`: adds context, keeps the original as `InnerException`. | `repo.go` |
 | **Sentinel errors** `var ErrNotFound = errors.New("not found")` | A custom `NotFoundException` type. | `catalog/repo.go` |
 | **`errors.Is(err, ErrNotFound)`** | `catch (NotFoundException)`: also matches when wrapped. | `catalog/handler.go` |
+| **`errors.As(err, &pgErr)`** | `catch (PostgresException ex) when (ex.SqlState == "23505")`: finds an error of a given *type* in the wrap chain and gives you that typed value. (`errors.Is` compares with one specific value instead.) | `auth/repo.go` `CreateUser` |
 | **`panic`** | An unrecoverable crash. Not used for normal errors. | — |
 
 ## Control flow and resources
@@ -92,6 +96,10 @@ file. This file grows as new idioms appear.
 | **Middleware** `func LogRequests(next http.Handler) http.Handler` | `app.Use(async (ctx, next) => { ...; await next(); })`. | `httpx/middleware.go` |
 | **Wrapping `ResponseWriter` to capture the status** | A custom `HttpResponse` decorator. | `statusRecorder` |
 | **Closures returning handlers** `healthHandler(pool) http.HandlerFunc` | A lambda capturing `pool`. | `main.go` |
+| **Per-route middleware** `sessions.RequireUser(h.listOrders)` | `[Authorize]` on one endpoint, or `.RequireAuthorization()` on a minimal API route: a function that wraps a handler and decides whether to call it. | `auth/session.go` |
+| **`context.WithValue(ctx, key, id)` + `r.WithContext(ctx)`** | `HttpContext.Items["UserId"] = id` (or `HttpContext.User`): middleware attaches request-scoped data that the handler reads later. | `RequireUser` / `auth.UserID` |
+| **`http.SetCookie(w, &http.Cookie{HttpOnly: true, ...})`** | `Response.Cookies.Append(name, value, new CookieOptions { HttpOnly = true, ... })`. | `auth/session.go` |
+| **`json.NewDecoder(http.MaxBytesReader(...)).Decode(&dst)`** | `[FromBody]` model binding with a request size limit. `DisallowUnknownFields` makes a misspelled field a 400 instead of being ignored. | `httpx.ReadJSON` |
 
 ## Database (pgx)
 
@@ -103,6 +111,7 @@ file. This file grows as new idioms appear.
 | **`args...`** (spread a slice into variadic params) | `params object[] args`. | `r.db.Query(ctx, sql, f.args...)` |
 | **Go `[]string` → Postgres `text[]`** for `= ANY($1)` | Npgsql array parameters. | `buildFilter` |
 | **`pgx.ErrNoRows`** | `QuerySingle` throwing on "sequence contains no elements". | `ProductBySlug` |
+| **`INSERT ... RETURNING id`** + `QueryRow(...).Scan(&id)` | `ExecuteScalar` on `INSERT ... RETURNING id` (or `SCOPE_IDENTITY()` in SQL Server). | `auth/repo.go` `CreateUser` |
 
 ## Testing
 
@@ -112,3 +121,4 @@ file. This file grows as new idioms appear.
 | **`func TestX(t *testing.T)`** + `go test ./...` | An xUnit `[Fact]` + `dotnet test`. Any function named `TestXxx` taking `*testing.T` is a test. | `params_test.go` |
 | **Table-driven tests**: a slice of anonymous structs + `t.Run(tt.name, ...)` | `[Theory]` with `[InlineData]` / `MemberData`: one test body, many named cases. | `TestParseListParamsSearch` |
 | **`t.Errorf` vs `t.Fatalf`** | `Errorf` records a failure and keeps going (like a soft assert); `Fatalf` stops this test case (like `Assert.Fail`). No assertion library needed. | `params_test.go` |
+| **`httptest.NewRecorder()` / `httptest.NewRequest(...)`** | `DefaultHttpContext` in ASP.NET Core unit tests: call a handler directly, with no server or network, and inspect the status, headers and cookies it wrote. | `auth/auth_test.go` |
