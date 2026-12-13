@@ -56,9 +56,20 @@ export type Offer = {
   seller: Seller;
 };
 
+export type Activation = {
+  summary: string; // e.g. "Activate on Steam"
+  steps: string[];
+};
+
 export type ProductDetail = ProductSummary & {
   description: string;
-  offers: Offer[];
+  regionNote: string; // e.g. "Can be activated in any country."
+  activation: Activation;
+  offers: Offer[]; // cheapest first, so offers[0] is the best price
+};
+
+export type RelatedProductsResponse = {
+  items: ProductSummary[];
 };
 
 export type SuggestResponse = {
@@ -80,4 +91,9 @@ export function fetchSuggestions(q: string, signal?: AbortSignal) {
 /** GET /api/products/{slug} */
 export function fetchProduct(slug: string, signal?: AbortSignal) {
   return apiGet<ProductDetail>(`/products/${encodeURIComponent(slug)}`, signal);
+}
+
+/** GET /api/products/{slug}/related — similar in-stock products, most similar first. */
+export function fetchRelatedProducts(slug: string, signal?: AbortSignal) {
+  return apiGet<RelatedProductsResponse>(`/products/${encodeURIComponent(slug)}/related`, signal);
 }

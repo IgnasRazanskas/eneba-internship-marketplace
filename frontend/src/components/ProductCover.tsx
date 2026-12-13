@@ -1,4 +1,5 @@
 import type { ProductSummary } from "../api/catalog";
+import { hashToHue } from "../lib/hashHue";
 
 type Props = {
   product: Pick<ProductSummary, "name" | "slug" | "coverUrl" | "platform">;
@@ -39,13 +40,4 @@ export function ProductCover({ product, className = "", showName = true }: Props
       )}
     </div>
   );
-}
-
-/** Same slug → same hue, so a product always gets the same colors. */
-function hashToHue(text: string): number {
-  let hash = 0;
-  for (let i = 0; i < text.length; i++) {
-    hash = (hash * 31 + text.charCodeAt(i)) % 360;
-  }
-  return hash;
 }
