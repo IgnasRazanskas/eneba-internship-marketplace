@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Menu } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 
 import { BRAND_NAME } from "../../config";
 import { SearchBox } from "../../features/search/SearchBox";
@@ -12,10 +12,11 @@ import { categoryLinks, useIsCurrentLink } from "./navLinks";
 /**
  * The store header. Wide screens (lg+): logo, search box, cart and account, with the category bar below.
  * Phones and tablets get Eneba's minimal header: a menu button (the categories open in a side drawer),
- * the logo, and icons on the right.
+ * the logo, and icons on the right (search opens full screen, the cart icon links to the cart page).
  */
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false); // phones and tablets: the full-screen search
 
   return (
     <header className="relative z-40 border-b border-divider bg-header lg:border-0">
@@ -34,9 +35,19 @@ export function Header() {
           {BRAND_NAME}
         </Link>
 
-        <SearchBox />
+        <div className="hidden w-full max-w-xl lg:block">
+          <SearchBox />
+        </div>
 
         <div className="ml-auto flex items-center gap-4 lg:gap-5">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search"
+            className="p-1 hover:text-accent lg:hidden"
+          >
+            <Search className="size-7" aria-hidden="true" />
+          </button>
           <CartPopover />
           <UserMenu />
         </div>
@@ -54,6 +65,7 @@ export function Header() {
       </nav>
 
       <MobileNav open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {searchOpen && <SearchBox fullscreen onClose={() => setSearchOpen(false)} />}
     </header>
   );
 }

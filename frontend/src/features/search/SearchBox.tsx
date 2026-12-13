@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { Clock, Search, X } from "lucide-react";
+import { ArrowLeft, Clock, Search, X } from "lucide-react";
 
 import { fetchSuggestions, type ProductSummary } from "../../api/catalog";
 import { PageOverlay } from "../../components/PageOverlay";
@@ -31,8 +31,11 @@ type Choice =
  * suggestions (magnifying glass, or the clock if the user searched that name before). Typos and partial
  * names are fine, the API handles them. Enter or "See all results" opens the store filtered by the query.
  * Built as an ARIA combobox: the input keeps focus and arrow keys move a highlight through the options.
+ *
+ * `fullscreen` is the phone and tablet version, opened from the header's search icon: it covers the whole
+ * screen (back arrow, input and close button on top, the same list below) and `onClose` leaves it.
  */
-export function SearchBox() {
+export function SearchBox({ fullscreen = false, onClose }: { fullscreen?: boolean; onClose?: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -43,12 +46,23 @@ export function SearchBox() {
   // On the results page the box shows the current search; on other pages it starts empty.
   const urlQuery = location.pathname === "/store" ? (searchParams.get("q") ?? "") : "";
   const [text, setText] = useState(urlQuery);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(fullscreen); // the full-screen search is open for as long as it is shown
   const [activeIndex, setActiveIndex] = useState(-1); // -1 = nothing highlighted
 
   useEffect(() => {
     setText(urlQuery);
   }, [urlQuery]);
+
+  // The full-screen search covers the page: stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!fullscreen) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previous;
+    };
+  }, [fullscreen]);
 
   const query = collapseSpaces(text);
   const debouncedQuery = useDebouncedValue(query, DEBOUNCE_MS);
@@ -76,8 +90,12 @@ export function SearchBox() {
   const highlighted = activeIndex < choices.length ? activeIndex : -1;
 
   function close() {
-    setOpen(false);
     setActiveIndex(-1);
+    if (fullscreen) {
+      onClose?.(); // leaving the full-screen search unmounts it
+    } else {
+      setOpen(false);
+    }
   }
 
   function pick(choice: Choice) {
@@ -125,18 +143,32 @@ export function SearchBox() {
   }
 
   return (
-    // z-50 lifts the box and its dropdown above the overlay; everything else in the header stays under it.
-    <form role="search" className={`relative w-full max-w-xl ${open ? "z-50" : ""}`} onSubmit={handleSubmit}>
-      {open && (
+    // Inline: z-50 lifts the box and its dropdown above the overlay; the rest of the header stays under it.
+    <form
+      role="search"
+      className={
+        fullscreen ? "fixed inset-0 z-50 flex flex-col bg-page" : `relative w-full max-w-xl ${open ? "z-50" : ""}`
+      }
+      onSubmit={handleSubmit}
+    >
+      {open && !fullscreen && (
         // Darkens the page around the open search. A click on it blurs the input, which closes the search.
         <PageOverlay />
       )}
 
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-muted"
-          aria-hidden="true"
-        />
+      <div
+        className={fullscreen ? "flex h-header shrink-0 items-center gap-2 border-b border-divider px-3" : "relative"}
+      >
+        {fullscreen ? (
+          <button type="button" onClick={onClose} aria-label="Close search" className="p-2 hover:text-accent">
+            <ArrowLeft className="size-6" aria-hidden="true" />
+          </button>
+        ) : (
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
+        )}
         <input
           ref={inputRef}
           type="text"
@@ -158,12 +190,38 @@ export function SearchBox() {
             setActiveIndex(-1);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={close}
+          // Inline, leaving the input closes the list. Full screen, it stays (the phone keyboard closing blurs it).
+          onBlur={fullscreen ? undefined : close}
           onKeyDown={handleKeyDown}
-          className="h-10 w-full rounded-field border border-border-strong bg-transparent pr-10 pl-10 text-sm font-semibold placeholder:text-text-subtle focus:border-text focus:bg-card focus:outline-none"
+          autoFocus={fullscreen}
+          className={
+            fullscreen
+              ? "h-10 min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-text-subtle focus:outline-none"
+              : "h-10 w-full rounded-field border border-border-strong bg-transparent pr-10 pl-10 text-sm font-semibold placeholder:text-text-subtle focus:border-text focus:bg-card focus:outline-none"
+          }
         />
 
-        {text && (
+        {fullscreen && (
+          // Clears the text; with nothing typed it closes the search, like Eneba's X.
+          <button
+            type="button"
+            aria-label={text ? "Clear search" : "Close search"}
+            onClick={() => {
+              if (!text) {
+                close();
+                return;
+              }
+              setText("");
+              setActiveIndex(-1);
+              inputRef.current?.focus();
+            }}
+            className="p-2 hover:text-accent"
+          >
+            <X className="size-6" aria-hidden="true" />
+          </button>
+        )}
+
+        {text && !fullscreen && (
           <button
             type="button"
             aria-label="Clear search"
@@ -182,7 +240,13 @@ export function SearchBox() {
       </div>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto bg-popover shadow-2xl shadow-black/50">
+        <div
+          className={
+            fullscreen
+              ? "flex-1 overflow-y-auto"
+              : "absolute inset-x-0 top-full z-50 mt-1 max-h-[70vh] overflow-y-auto bg-popover shadow-2xl shadow-black/50"
+          }
+        >
           {!typing &&
             (recentCount > 0 ? (
               <div className="flex items-center justify-between px-4 pt-3 pb-1">
