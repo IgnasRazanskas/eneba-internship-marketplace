@@ -32,7 +32,10 @@
   --color-checkout-header: #3a1593; /* the checkout header bar with the steps */
   --color-checkout-panel: #351183;  /* boxes: my cart, delivery, summary */
   --color-checkout-line: #2f0f73;   /* a cart line inside the cart box */
-  --color-popover: #4c1cb8;        /* dropdown panels (search suggestions) */
+  --color-menu: #ffffff;            /* white dropdown menus (store sort) */
+  --color-on-menu: #1f0a4d;         /* text on them */
+  --color-menu-hover: #ede8f7;      /* highlighted row */
+  --color-popover: #4c1cb8;       /* dropdown panels (search suggestions) */
   --color-popover-hover: #3b1294;   /* highlighted dropdown row */
   --color-field: rgb(255 255 255 / 0.08); /* input backgrounds on purple */
   --color-backdrop: #200b4e;        /* full-screen pages without the store header: sign in, register */

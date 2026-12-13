@@ -4,6 +4,7 @@ import { fetchProducts, type ProductListResponse } from "../../api/catalog";
 import { FilterSidebar } from "./FilterSidebar";
 import { Pagination } from "./Pagination";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard";
+import { SortMenu } from "./SortMenu";
 import { useStoreParams, type StoreParams } from "./useStoreParams";
 
 export function StorePage() {
@@ -99,20 +100,7 @@ function Toolbar({ data, params }: { data: ProductListResponse; params: StorePar
         )}
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <span className="text-text-muted">Sort by</span>
-        <select
-          className="h-9 rounded-field border border-border bg-card px-2 font-semibold focus:border-text focus:outline-none"
-          value={data.sort}
-          onChange={(e) => params.setSort(e.target.value)}
-        >
-          {data.sortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SortMenu value={data.sort} options={data.sortOptions} onChange={params.setSort} />
     </div>
   );
 }
