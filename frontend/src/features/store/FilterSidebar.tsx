@@ -1,29 +1,85 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { Check, ChevronUp } from "lucide-react";
 
-import type { FacetValue, Facets } from "../../api/catalog";
+import type { FacetValue, Facets, Option } from "../../api/catalog";
 import { centsToEuros, eurosToCents } from "../../lib/money";
 import type { ListParam, StoreParams } from "./useStoreParams";
+
+/**
+ * "sidebar": separate boxes in the left column (wide screens).
+ * "drawer": sections divided by lines, inside the phone and tablet "Sort and filter" drawer.
+ */
+type Variant = "sidebar" | "drawer";
+
+const panelClass: Record<Variant, string> = {
+  sidebar: "rounded-card bg-surface p-4",
+  drawer: "border-b border-border px-5 py-4",
+};
 
 type Props = {
   facets: Facets;
   params: StoreParams;
+  variant?: Variant;
+  className?: string;
 };
 
-export function FilterSidebar({ facets, params }: Props) {
+export function FilterSidebar({ facets, params, variant = "sidebar", className = "" }: Props) {
+  const panel = panelClass[variant];
   return (
-    <aside className="flex flex-col gap-4" aria-label="Filters">
+    <aside className={`flex flex-col ${variant === "sidebar" ? "gap-4" : ""} ${className}`} aria-label="Filters">
       <PriceFilter
         // Re-mount (and so reset the inputs) whenever the URL's price range changes, e.g. on "Clear filters".
         key={`${params.minPriceCents}-${params.maxPriceCents}`}
         minCents={params.minPriceCents}
         maxCents={params.maxPriceCents}
         onApply={params.setPriceRange}
+        panel={panel}
       />
-      <FacetGroup title="Type" param="type" values={facets.type} params={params} />
-      <FacetGroup title="Platform" param="platform" values={facets.platform} params={params} />
-      <FacetGroup title="Region" param="region" values={facets.region} params={params} />
+      <FacetGroup title="Type" param="type" values={facets.type} params={params} panel={panel} />
+      <FacetGroup title="Platform" param="platform" values={facets.platform} params={params} panel={panel} />
+      <FacetGroup title="Region" param="region" values={facets.region} params={params} panel={panel} />
     </aside>
+  );
+}
+
+/** How many filter options are on in total: the number on the phone and tablet "Filters" button. */
+export function activeFilterCount(params: StoreParams): number {
+  return (
+    params.selected("type").length +
+    params.selected("platform").length +
+    params.selected("region").length +
+    Number(params.minPriceCents !== null) +
+    Number(params.maxPriceCents !== null)
+  );
+}
+
+/** The sort orders as radio buttons, for the "Sort and filter" drawer (wide screens use <SortMenu />). */
+export function SortRadios({ value, options, onChange }: { value: string; options: Option[]; onChange: (v: string) => void }) {
+  const name = useId();
+  return (
+    <FilterPanel title="Sort by" activeCount={0} className={panelClass.drawer}>
+      <ul className="flex flex-col gap-3">
+        {options.map((option) => (
+          <li key={option.value}>
+            <label className="flex cursor-pointer items-center gap-3 font-semibold">
+              <span className="relative flex size-5 shrink-0">
+                <input
+                  type="radio"
+                  name={name}
+                  value={option.value}
+                  checked={option.value === value}
+                  onChange={() => onChange(option.value)}
+                  className="peer size-5 cursor-pointer appearance-none rounded-full border-2 border-text"
+                />
+                {/* The yellow dot of the selected order. */}
+                <span className="pointer-events-none absolute inset-0 m-auto hidden size-2.5 rounded-full bg-accent peer-checked:block" />
+              </span>
+              {option.label}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </FilterPanel>
   );
 }
 
@@ -31,16 +87,18 @@ type FilterPanelProps = {
   title: string;
   /** How many of this group's options are on; shown as a yellow bubble next to the title when above 0. */
   activeCount: number;
+  /** The panel's box: a separate box in the sidebar, a section with a divider line in the drawer. */
+  className: string;
   children: ReactNode;
 };
 
 /** A filter group, like Eneba's: the title row (with the active count) folds the group open and closed. */
-function FilterPanel({ title, activeCount, children }: FilterPanelProps) {
+function FilterPanel({ title, activeCount, className, children }: FilterPanelProps) {
   const [open, setOpen] = useState(true);
   const contentId = useId();
 
   return (
-    <section className="rounded-card bg-surface p-4">
+    <section className={className}>
       <h2>
         <button
           type="button"
@@ -74,16 +132,17 @@ type FacetGroupProps = {
   param: ListParam;
   values: FacetValue[];
   params: StoreParams;
+  panel: string;
 };
 
-function FacetGroup({ title, param, values, params }: FacetGroupProps) {
+function FacetGroup({ title, param, values, params, panel }: FacetGroupProps) {
   const selected = params.selected(param);
   // Hide options that would give zero results, unless the user already ticked them.
   const visible = values.filter((v) => v.count > 0 || selected.includes(v.value));
   if (visible.length === 0) return null; // e.g. a search with no results: no empty panel
 
   return (
-    <FilterPanel title={title} activeCount={selected.length}>
+    <FilterPanel title={title} activeCount={selected.length} className={panel}>
       <ul className="flex flex-col gap-3">
         {visible.map((v) => (
           <li key={v.value}>
@@ -125,10 +184,11 @@ type PriceFilterProps = {
   minCents: number | null;
   maxCents: number | null;
   onApply: (min: number | null, max: number | null) => void;
+  panel: string;
 };
 
 /** Users type euros; the URL and API use cents. Applied on Enter or the button. */
-function PriceFilter({ minCents, maxCents, onApply }: PriceFilterProps) {
+function PriceFilter({ minCents, maxCents, onApply, panel }: PriceFilterProps) {
   const [min, setMin] = useState(minCents === null ? "" : centsToEuros(minCents));
   const [max, setMax] = useState(maxCents === null ? "" : centsToEuros(maxCents));
 
@@ -141,7 +201,11 @@ function PriceFilter({ minCents, maxCents, onApply }: PriceFilterProps) {
     "h-9 w-full rounded-field border border-border bg-field px-2 text-sm focus:border-text focus:outline-none";
 
   return (
-    <FilterPanel title="Price (EUR)" activeCount={Number(minCents !== null) + Number(maxCents !== null)}>
+    <FilterPanel
+      title="Price (EUR)"
+      activeCount={Number(minCents !== null) + Number(maxCents !== null)}
+      className={panel}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <input

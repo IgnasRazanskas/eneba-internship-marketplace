@@ -1,7 +1,10 @@
+import { useId, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { SlidersHorizontal } from "lucide-react";
 
 import { fetchProducts, type ProductListResponse } from "../../api/catalog";
-import { FilterSidebar } from "./FilterSidebar";
+import { Drawer } from "../../components/Drawer";
+import { activeFilterCount, FilterSidebar, SortRadios } from "./FilterSidebar";
 import { Pagination } from "./Pagination";
 import { ProductCard, ProductCardSkeleton } from "./ProductCard";
 import { SortMenu } from "./SortMenu";
@@ -9,6 +12,7 @@ import { useStoreParams, type StoreParams } from "./useStoreParams";
 
 export function StorePage() {
   const params = useStoreParams();
+  const [filtersOpen, setFiltersOpen] = useState(false); // phones and tablets: the "Sort and filter" drawer
 
   const query = useQuery({
     queryKey: ["products", params.apiQuery],
@@ -42,10 +46,11 @@ export function StorePage() {
       <h1 className="mb-6 text-3xl font-extrabold">{pageTitle(data, params)}</h1>
 
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <FilterSidebar facets={data.facets} params={params} />
+        {/* Phones and tablets get the filters in the "Sort and filter" drawer instead. */}
+        <FilterSidebar facets={data.facets} params={params} className="hidden lg:flex" />
 
         <section aria-label="Products" className={query.isPlaceholderData ? "opacity-60 transition-opacity" : ""}>
-          <Toolbar data={data} params={params} />
+          <Toolbar data={data} params={params} onOpenFilters={() => setFiltersOpen(true)} />
 
           {data.items.length === 0 ? (
             <EmptyState params={params} />
@@ -69,7 +74,54 @@ export function StorePage() {
           />
         </section>
       </div>
+
+      <FiltersDrawer
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        data={data}
+        params={params}
+        updating={query.isFetching}
+      />
     </div>
+  );
+}
+
+type FiltersDrawerProps = {
+  open: boolean;
+  onClose: () => void;
+  data: ProductListResponse;
+  params: StoreParams;
+  updating: boolean;
+};
+
+/**
+ * "Sort and filter" on phones and tablets, like Eneba's: a drawer from the left with the sort orders and
+ * the same filter groups as the sidebar. Every change applies at once (it's in the URL), so "Show results"
+ * just closes the drawer onto the updated list.
+ */
+function FiltersDrawer({ open, onClose, data, params, updating }: FiltersDrawerProps) {
+  const titleId = useId();
+
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      titleId={titleId}
+      title={<h2 className="text-xl font-extrabold">Sort and filter</h2>}
+      className="bg-surface"
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-11 w-full rounded-button bg-accent font-bold text-on-accent transition-colors hover:bg-accent-hover"
+        >
+          {updating ? "Show results" : `Show results (${data.total})`}
+        </button>
+      }
+    >
+      <SortRadios value={data.sort} options={data.sortOptions} onChange={params.setSort} />
+      <FilterSidebar facets={data.facets} params={params} variant="drawer" />
+    </Drawer>
   );
 }
 
@@ -85,7 +137,10 @@ function pageTitle(data: ProductListResponse, params: StoreParams): string {
   return "All products";
 }
 
-function Toolbar({ data, params }: { data: ProductListResponse; params: StoreParams }) {
+type ToolbarProps = { data: ProductListResponse; params: StoreParams; onOpenFilters: () => void };
+
+function Toolbar({ data, params, onOpenFilters }: ToolbarProps) {
+  const filterCount = activeFilterCount(params);
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-4 text-sm">
@@ -100,7 +155,26 @@ function Toolbar({ data, params }: { data: ProductListResponse; params: StorePar
         )}
       </div>
 
-      <SortMenu value={data.sort} options={data.sortOptions} onChange={params.setSort} />
+      <div className="flex items-center gap-4">
+        {/* Phones and tablets: the filters (and sort) open in a drawer from the left. */}
+        <button
+          type="button"
+          onClick={onOpenFilters}
+          aria-haspopup="dialog"
+          className="flex items-center gap-2 font-bold hover:text-accent lg:hidden"
+        >
+          <SlidersHorizontal className="size-5" aria-hidden="true" />
+          Filters
+          {filterCount > 0 && (
+            <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-on-accent">
+              {filterCount}
+              <span className="sr-only"> active</span>
+            </span>
+          )}
+        </button>
+        <span className="h-5 w-px bg-border-strong lg:hidden" aria-hidden="true" />
+        <SortMenu value={data.sort} options={data.sortOptions} onChange={params.setSort} />
+      </div>
     </div>
   );
 }
